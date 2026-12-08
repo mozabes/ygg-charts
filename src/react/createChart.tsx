@@ -2,19 +2,18 @@
 import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactElement, type Ref } from 'react';
 import type { ChartDef, CommonProps } from '../core/types';
 import { mountChart, type ChartHandle } from '../host/mount';
+import { isNative } from '../host/wrap';
 
 /** Native `<div>` props, minus the ones a chart gives its own meaning. */
 export type HostProps = Omit<HTMLAttributes<HTMLDivElement>, keyof CommonProps | 'onSelect' | 'children'> & {
   ref?: Ref<HTMLDivElement>;
 };
 
-const NATIVE = /^(className|style|id|title|role|tabIndex|hidden|dir|lang|slot|ref)$|^(data|aria)-|^on(?!Select$|ShaderError$)[A-Z]/;
-
 export function createChart<P extends CommonProps>(def: ChartDef<P>) {
   function Chart(all: P & HostProps): ReactElement {
     const native: Record<string, unknown> = {};
     const chart: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(all)) (NATIVE.test(key) ? native : chart)[key] = value;
+    for (const [key, value] of Object.entries(all)) (isNative(key) ? native : chart)[key] = value;
 
     const host = useRef<HTMLDivElement>(null);
     const handle = useRef<ChartHandle<P> | null>(null);

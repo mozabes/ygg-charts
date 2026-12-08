@@ -1,6 +1,7 @@
-import { Button, Code, Container, Grid, Hero, Section, Stack, Text } from '@mozabes/ygg-ui';
+import { Button, Container, Grid, Hero, Section, Stack, Text } from '@mozabes/ygg-ui';
 import { byId, samples } from '../../../src/catalog/samples';
-import { Plate } from '../Plate';
+import { Frameworks } from '../Frameworks';
+import { ChartCard } from '../ChartCard';
 
 const FEATURED = ['sankey', 'calendar-heatmap', 'rose-chart', 'scatter-chart', 'streamgraph', 'surface-plot'];
 
@@ -11,36 +12,36 @@ export function Home() {
         contained
         align="center"
         size="display"
-        eyebrow="An atlas for React"
         title="ygg-charts"
-        lede={`${samples.length} charts, drawn with WebGPU and inked for any theme. Where there is no WebGPU, the same marks are drawn on Canvas 2D.`}
+        lede={`${samples.length} charts, drawn with WebGPU, for React, Vue, Solid, Svelte or no framework at all. No dependencies.`}
         actions={
           <>
-            <Button variant="primary" href="/charts">Open the atlas</Button>
-            <Button href="/theming">Restyle it</Button>
+            <Button variant="primary" href="/charts">See the charts</Button>
+            <Button href="/theming">Restyle them</Button>
+            <Button href="/agents">Use with an agent</Button>
           </>
         }
       />
       <Container>
         <Stack gap="large" padding="medium">
           <Grid minColumnWidth="22rem" gap="large">
-            {FEATURED.map((id) => <Plate key={id} sample={byId(id)} height={260} linked />)}
+            {FEATURED.map((id) => <ChartCard key={id} sample={byId(id)} height={260} linked />)}
           </Grid>
           <Section title="One import, plain data" rule>
-            <Code block language="tsx" copyable>{`import '@mozabes/ygg-charts/styles';
-import { LineChart } from '@mozabes/ygg-charts';
-
-<LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />`}</Code>
+            <Frameworks name="LineChart" code='<LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />' spec={{ chart: 'LineChart', label: 'Minutes walked per day', data: [{ date: '2026-03-01', minutes: 41 }], x: 'date', y: 'minutes', target: 45 }} />
           </Section>
-          <Grid minColumnWidth="18rem" gap="large">
+          <Grid minColumnWidth="16rem" gap="large">
             <Section title="Read by everyone">
               <Text>Every chart has a name, a one-sentence summary, a data table and a keyboard readout. Patterns and symbols back up colour where a theme asks for them.</Text>
             </Section>
-            <Section title="Yours to ink">
+            <Section title="Yours to restyle">
               <Text>Set a few CSS variables, change the mark style, write a WGSL paint function for the marks, or run an effect over the whole plot.</Text>
             </Section>
-            <Section title="Light to carry">
-              <Text>React is the only dependency. The charts themselves are plain functions, so wrappers for Vue, Solid and Svelte can be thin.</Text>
+            <Section title="No dependencies">
+              <Text>The charts are plain functions that draw into any element. Each framework wrapper is a few lines, and you only bring the framework you already use.</Text>
+            </Section>
+            <Section title="Built for agents">
+              <Text>A command line to find and read charts, and charts written as JSON that can be checked without a browser.</Text>
             </Section>
           </Grid>
         </Stack>

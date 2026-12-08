@@ -3,7 +3,7 @@ import { samples } from '../src/catalog/samples';
 import type { BuildContext, Scene } from '../src/core/types';
 import { pack } from '../src/gpu/pack';
 import type { Mark, ResolvedMark } from '../src/marks/types';
-import * as core from '../src/core';
+import * as core from '../src';
 
 const context = (width: number, height: number): BuildContext => ({
   width,

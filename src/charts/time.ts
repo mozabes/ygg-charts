@@ -59,7 +59,10 @@ function buildCalendar(props: CalendarHeatmapProps, ctx: BuildContext): Scene {
   const thresholds = props.levels ? levels : unique([Number.MIN_VALUE, ...levels]);
   const format = props.formatValue ?? formatNumber;
   const { cell, left, offset } = calendarCell(ctx.width, props);
-  const top = ctx.metrics.fontSize + 8;
+  const head = ctx.metrics.fontSize + 8;
+  // Centred when given more height than the seven rows need.
+  const spare = Math.max(0, (ctx.height - head - cell * 7) / 2);
+  const top = head + spare;
   const gap = cell > 7 ? 2 : 1;
   const marks: Mark[] = [];
   const labels: Label[] = [];
@@ -91,7 +94,7 @@ function buildCalendar(props: CalendarHeatmapProps, ctx: BuildContext): Scene {
       // A month is labelled over the first full week it owns.
       const at = x + (index % 7 && day !== span.start ? cell : 0);
       if (at >= labelled && at + ctx.metrics.measure(text) <= ctx.width && (day !== span.start || +date.slice(8) <= 20)) {
-        labels.push({ x: at, y: 2, text, anchor: 'start', baseline: 'top' });
+        labels.push({ x: at, y: 2 + spare, text, anchor: 'start', baseline: 'top' });
         labelled = at + ctx.metrics.measure(text) + 2;
       }
     }

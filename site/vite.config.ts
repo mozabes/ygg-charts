@@ -17,12 +17,11 @@ const staticRoutes = (): Plugin => ({
   closeBundle() {
     const dist = path.join(here, 'dist');
     const shell = path.join(dist, 'index.html');
-    for (const route of ['charts', 'theming', 'guide', ...samples.map((s) => `charts/${s.id}`)]) {
+    for (const route of ['charts', 'theming', 'agents', 'guide', ...samples.map((s) => `charts/${s.id}`)]) {
       mkdirSync(path.join(dist, route), { recursive: true });
       copyFileSync(shell, path.join(dist, route, 'index.html'));
     }
     copyFileSync(shell, path.join(dist, '404.html'));
-    copyFileSync(path.join(here, '../CHARTS.md'), path.join(dist, 'llms.txt'));
   },
 });
 

@@ -3,23 +3,39 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
-  "main": "dist/charts.js",
+  "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/charts.js"
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue.js"
+    },
+    "./solid": {
+      "types": "./dist/solid/index.d.ts",
+      "import": "./dist/solid.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "import": "./dist/svelte.js"
     },
     "./styles": "./dist/charts.css",
-    "./themes/atlas.css": "./dist/themes/atlas.css",
+    "./themes/paper.css": "./dist/themes/paper.css",
+    "./docs/*": "./dist/docs/*",
     "./CHARTS.md": "./CHARTS.md",
-    "./core": {
-      "types": "./dist/core.d.ts",
-      "import": "./dist/core.js"
-    }
+    "./AGENTS.md": "./AGENTS.md"
   },
   "files": [
+    "bin",
     "dist",
+    "AGENTS.md",
     "CHARTS.md",
     "README.md",
     "LICENSE"
@@ -28,7 +44,7 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "yarn docs && vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && node scripts/copy-themes.mjs",
+    "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && node scripts/copy-themes.mjs && yarn docs",
     "typecheck": "tsc --noEmit && tsc -p site/tsconfig.json",
     "test": "vitest run",
     "storybook": "storybook dev -p 6007",
@@ -40,13 +56,15 @@
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "vue": "^3.4.0",
+    "solid-js": "^1.8.0"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "^10.2.10",
     "@storybook/addon-docs": "^10.2.10",
     "@storybook/addon-vitest": "^10.2.10",
     "@storybook/react-vite": "^10.2.10",
+    "@sveltejs/vite-plugin-svelte": "^5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.0",
@@ -55,14 +73,30 @@
     "playwright": "^1.58.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "solid-js": "^1.9",
     "storybook": "^10.2.10",
+    "svelte": "^5",
     "tsx": "^4.23.12",
     "typescript": "^5.6.0",
     "vite": "^6.0.0",
-    "vitest": "^4.0.18"
+    "vitest": "^4.0.18",
+    "vue": "^3.5"
   },
   "packageManager": "yarn@4.17.1",
   "publishConfig": {
     "access": "public"
+  },
+  "description": "Dependency-free charts drawn with WebGPU, with a Canvas 2D fallback, and wrappers for React, Vue, Solid and Svelte",
+  "bin": "bin/ygg-charts.mjs",
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
   }
 }

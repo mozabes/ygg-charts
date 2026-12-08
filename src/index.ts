@@ -1,85 +1,30 @@
-import './charts.css';
-import { createChart } from './react/createChart';
-import { lineDef, areaDef, streamDef } from './charts/line';
-import { barDef, lollipopDef, waterfallDef, histogramDef, sparklineDef } from './charts/bar';
-import { scatterDef, hexbinDef, contourDef, parallelDef } from './charts/points';
-import { boxDef, violinDef, beeswarmDef, densityDef } from './charts/distribution';
-import { dumbbellDef, slopeDef, bulletDef } from './charts/compare';
-import { calendarDef, matrixDef, timelineDef, candlestickDef } from './charts/time';
-import { donutDef, roseDef, ringsDef, gaugeDef, radarDef } from './charts/radial';
-import { treemapDef, sunburstDef, sankeyDef, chordDef, forceDef } from './charts/hierarchy';
-import { surfaceDef, cloudDef } from './charts/space';
-
-export * from './core';
-export { createChart, type HostProps } from './react/createChart';
-
-/** Values over an ordered x: dates, numbers or categories. Gaps stay gaps. */
-export const LineChart = createChart(lineDef);
-/** Filled series, overlaid or stacked. */
-export const AreaChart = createChart(areaDef);
-/** A stacked area centred on the middle, for shifting mixes. */
-export const Streamgraph = createChart(streamDef);
-/** Compare categories: single, grouped or stacked, vertical or horizontal. */
-export const BarChart = createChart(barDef);
-/** A lighter bar chart: a stem and a dot. */
-export const LollipopChart = createChart(lollipopDef);
-/** How a total is built up step by step. */
-export const Waterfall = createChart(waterfallDef);
-/** How often numbers fall in each range. */
-export const Histogram = createChart(histogramDef);
-/** A tiny trend for a table cell or stat tile. */
-export const Sparkline = createChart(sparklineDef);
-/** Two numbers per item; add `size` for bubbles. */
-export const ScatterChart = createChart(scatterDef);
-/** Dense scatter data counted into hexagons. */
-export const Hexbin = createChart(hexbinDef);
-/** Density of points as contour bands. */
-export const ContourPlot = createChart(contourDef);
-/** Many measures per item, one axis each. */
-export const ParallelCoordinates = createChart(parallelDef);
-/** Median, middle half and outliers per group. */
-export const BoxPlot = createChart(boxDef);
-/** The shape of each group\u2019s distribution. */
-export const ViolinPlot = createChart(violinDef);
-/** Every value as a dot, without overlap. */
-export const Beeswarm = createChart(beeswarmDef);
-/** Smoothed distribution curves. */
-export const DensityPlot = createChart(densityDef);
-/** The gap between two values per row. */
-export const DumbbellChart = createChart(dumbbellDef);
-/** Change between two moments. */
-export const SlopeChart = createChart(slopeDef);
-/** A value against a target and bands. */
-export const BulletChart = createChart(bulletDef);
-/** One cell per day, shaded by value. */
-export const CalendarHeatmap = createChart(calendarDef);
-/** A value for every pair of two categories. */
-export const MatrixHeatmap = createChart(matrixDef);
-/** Spans of time in lanes (Gantt). */
-export const Timeline = createChart(timelineDef);
-/** Open, high, low and close per period. */
-export const Candlestick = createChart(candlestickDef);
-/** Parts of a whole; `hole={0}` for a pie. */
-export const DonutChart = createChart(donutDef);
-/** Polar area chart: petals whose area is the value. */
-export const RoseChart = createChart(roseDef);
-/** Several progress values as concentric rings. */
-export const ProgressRings = createChart(ringsDef);
-/** One value on a dial. */
-export const Gauge = createChart(gaugeDef);
-/** Several measures as a shape. */
-export const RadarChart = createChart(radarDef);
-/** Nested parts as rectangles. */
-export const Treemap = createChart(treemapDef);
-/** Nested parts as rings. */
-export const Sunburst = createChart(sunburstDef);
-/** Flows between stages. */
-export const Sankey = createChart(sankeyDef);
-/** Flows among the same set of groups. */
-export const ChordDiagram = createChart(chordDef);
-/** A network of nodes and links. */
-export const ForceGraph = createChart(forceDef);
-/** A 3D surface from a grid of heights. */
-export const SurfacePlot = createChart(surfaceDef);
-/** A 3D scatter you can turn. */
-export const PointCloud = createChart(cloudDef);
+/** The library, with no dependencies: chart definitions, the DOM host, theming and math. */
+export * from './core/types';
+export * from './core/math';
+export * from './marks/types';
+export * from './marks/geometry';
+export { mountChart, type ChartHandle } from './host/mount';
+export { gpuDevice } from './gpu/surface';
+export { DEFAULT_PAINT } from './gpu/shaders';
+export { shaders, effects } from './shaders';
+export type { TreeNode, Link, GraphNode } from './charts/hierarchy';
+export { lineDef, areaDef, streamDef } from './charts/line';
+export type { LineChartProps, AreaChartProps, SeriesProps } from './charts/line';
+export { barDef, lollipopDef, waterfallDef, histogramDef, sparklineDef } from './charts/bar';
+export type { BarChartProps, LollipopProps, WaterfallProps, HistogramProps, SparklineProps } from './charts/bar';
+export { scatterDef, hexbinDef, contourDef, parallelDef } from './charts/points';
+export type { ScatterProps, HexbinProps, ContourProps, ParallelProps, PlaneProps } from './charts/points';
+export { boxDef, violinDef, beeswarmDef, densityDef } from './charts/distribution';
+export type { DistributionProps } from './charts/distribution';
+export { dumbbellDef, slopeDef, bulletDef } from './charts/compare';
+export type { PairProps, BulletProps } from './charts/compare';
+export { calendarDef, matrixDef, timelineDef, candlestickDef } from './charts/time';
+export type { CalendarHeatmapProps, MatrixProps, TimelineProps, CandlestickProps } from './charts/time';
+export { donutDef, roseDef, ringsDef, gaugeDef, radarDef } from './charts/radial';
+export type { DonutProps, PartsProps, RingsProps, GaugeProps, RadarProps } from './charts/radial';
+export { treemapDef, sunburstDef, sankeyDef, chordDef, forceDef } from './charts/hierarchy';
+export type { TreeProps, FlowProps, GraphProps } from './charts/hierarchy';
+export { surfaceDef, cloudDef } from './charts/space';
+export type { SurfaceProps, PointCloudProps } from './charts/space';
+export { charts, type ChartName } from './registry';
+export { checkSpec, mountSpec, type ChartSpec, type SpecReport } from './spec';

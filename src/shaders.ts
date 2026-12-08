@@ -3,7 +3,14 @@
 export const shaders = {
   /** Fades each mark toward its base. */
   fade: /* wgsl */ `fn paint(m: Mark) -> vec4f {
-  return vec4f(m.color.rgb, m.color.a * mix(1.0, 0.35, m.uv.y));
+  return vec4f(m.color.rgb, m.color.a * mix(1.0, 0.12, m.uv.y));
+}`,
+  /** Printed dots that grow toward the base. */
+  halftone: /* wgsl */ `fn paint(m: Mark) -> vec4f {
+  let p = fract(m.px / 6.0) - 0.5;
+  let size = mix(0.3, 0.68, m.uv.y);
+  let ink = 1.0 - smoothstep(size - 0.08, size + 0.08, length(p));
+  return vec4f(mix(u.surface.rgb, m.color.rgb, 0.25 + 0.75 * ink), m.color.a);
 }`,
   /** Uneven ink, like a hand press. */
   inkWash: /* wgsl */ `fn hash(p: vec2f) -> f32 {

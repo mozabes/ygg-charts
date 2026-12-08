@@ -3,7 +3,7 @@ import { forceLayout, squarify } from '../src/charts/hierarchy';
 import { bins, dateString, dayNumber, density, linear, niceDomain, quantile, ticks, weekday } from '../src/core/math';
 import { pack, SHAPE_FLOATS, VERTEX_FLOATS } from '../src/gpu/pack';
 import { arcBand, pointInPolygon, triangulate } from '../src/marks/geometry';
-import { lineDef, calendarDef, barDef } from '../src/core';
+import { lineDef, calendarDef, barDef } from '../src';
 
 const ctx = { width: 600, height: 200, view: { yaw: 0, pitch: 0 }, metrics: { lineWidth: 2, radius: 3, pointSize: 3, fontSize: 11, measure: (t: string) => t.length * 6 } };
 

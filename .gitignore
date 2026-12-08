@@ -7,4 +7,7 @@ dist/
 .pnp.*
 storybook-static/
 site/dist/
+# Written by `yarn docs`.
+site/public/docs/
+site/public/llms*.txt
 *.local

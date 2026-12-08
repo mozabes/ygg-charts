@@ -1,6 +1,7 @@
 // Compile-only: `yarn typecheck` fails if the public prop types stop accepting normal use.
 import { useRef } from 'react';
-import { BarChart, CalendarHeatmap, Gauge, LineChart, mountChart, lineDef } from '../index';
+import { mountChart, lineDef } from '../index';
+import { BarChart, CalendarHeatmap, Gauge, LineChart } from '../react';
 
 export function Use() {
   const ref = useRef<HTMLDivElement>(null);

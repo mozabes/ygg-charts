@@ -3,18 +3,32 @@ import { useDeferredValue, useEffect, useState, type CSSProperties } from 'react
 import { byId } from '../../../src/catalog/samples';
 import { gpuDevice } from '../../../src/gpu/surface';
 import { effects, shaders } from '../../../src/shaders';
-import { Live } from '../Plate';
+import { Live } from '../ChartCard';
 import { css, FONTS, PRESETS, variables, type Settings } from './themes';
 
 const DEMOS = ['bar-chart', 'line-chart', 'donut-chart', 'calendar-heatmap', 'area-chart', 'scatter-chart'];
+const SHADED = ['bar-chart', 'donut-chart', 'area-chart'];
+
+const LABELS: Record<string, string> = {
+  fade: 'Fade to the base',
+  halftone: 'Halftone dots',
+  inkWash: 'Uneven ink',
+  engraving: 'Engraved lines',
+  shimmer: 'Moving light',
+  grain: 'Paper grain',
+  glow: 'Glow',
+  misprint: 'Off register',
+};
 
 export function Theming() {
-  const [preset, setPreset] = useState('Atlas');
-  const [settings, setSettings] = useState<Settings>(PRESETS.Atlas);
-  const [shaderName, setShader] = useState('none');
+  const [preset, setPreset] = useState('Paper');
+  const [settings, setSettings] = useState<Settings>(PRESETS.Paper);
+  // Start with one on, so the section shows what it does before anything is touched.
+  const [shaderName, setShader] = useState('halftone');
   const [effectName, setEffect] = useState('none');
-  const [shaderCode, setShaderCode] = useState('');
+  const [shaderCode, setShaderCode] = useState<string>(shaders.halftone);
   const [effectCode, setEffectCode] = useState('');
+  const [editing, setEditing] = useState('marks');
   const [animated, setAnimated] = useState(true);
   const [error, setError] = useState('');
   const [gpu, setGpu] = useState<boolean | null>(null);
@@ -48,17 +62,17 @@ export function Theming() {
 
   return (
     <>
-      <Hero contained size="compact" title="Theming" lede="Four levels, from a few CSS variables to your own WGSL. Change anything here and copy what it prints." />
+      <Hero contained size="compact" title="Theming" lede="From a few CSS variables to your own WGSL. Change anything here and copy what it prints." />
       <Container>
         <Stack gap="large" padding="medium">
-          <Section title="The four levels" rule>
+          <Section title="What you can change" rule>
             <SimpleTable>
-              <thead><tr><th>Level</th><th>What you change</th><th>Canvas 2D fallback</th></tr></thead>
+              <thead><tr><th>Part</th><th>What you change</th><th>Canvas 2D fallback</th></tr></thead>
               <tbody>
-                <tr><td>1. Tokens</td><td>--yggc-* variables for colour and type; --ygg-* tokens are read too</td><td>Same</td></tr>
-                <tr><td>2. Mark style</td><td>Line width, corner radius, point size, hatching</td><td>Same</td></tr>
-                <tr><td>3. Mark shader</td><td>The shader prop: how each mark is filled</td><td>Plain fill</td></tr>
-                <tr><td>4. Plot effect</td><td>The effect prop: a pass over the whole plot</td><td>No effect</td></tr>
+                <tr><td>Tokens</td><td>--yggc-* variables for colour and type; --ygg-* tokens are read too</td><td>Same</td></tr>
+                <tr><td>Mark style</td><td>Line width, corner radius, point size, hatching</td><td>Same</td></tr>
+                <tr><td>Mark shader</td><td>The shader prop: how each mark is filled</td><td>Plain fill</td></tr>
+                <tr><td>Plot shader</td><td>The effect prop: a pass over the whole plot</td><td>No effect</td></tr>
               </tbody>
             </SimpleTable>
           </Section>
@@ -71,7 +85,7 @@ export function Theming() {
           <Grid aside="start" asideWidth="19rem" gap="large">
             <Card>
               <Stack gap="large">
-                <Heading level={3} size="medium">1. Colours and type</Heading>
+                <Heading level={3} size="medium">Colours and type</Heading>
                 {colour('Surface', settings.surface, (v) => set({ surface: v }))}
                 {colour('Text', settings.ink, (v) => set({ ink: v }))}
                 {colour('Grid', settings.grid, (v) => set({ grid: v }))}
@@ -82,7 +96,7 @@ export function Theming() {
                   {Object.keys(FONTS).map((f) => <option key={f}>{f}</option>)}
                 </Select>
                 {slider('Text size', 'fontSize', 9, 16, 1)}
-                <Heading level={3} size="medium">2. Mark style</Heading>
+                <Heading level={3} size="medium">Mark style</Heading>
                 {slider('Line width', 'lineWidth', 1, 5, 0.2)}
                 {slider('Corner radius', 'radius', 0, 10, 1)}
                 {slider('Point size', 'pointSize', 2, 7, 0.5)}
@@ -93,35 +107,49 @@ export function Theming() {
             <Card className="studio-stage" style={{ ...variables(settings), background: settings.surface, color: settings.ink } as CSSProperties}>
               <Grid minColumnWidth="18rem" gap="large">
                 {DEMOS.map((id) => (
-                  <Live key={id} sample={byId(id)} height={id === 'calendar-heatmap' ? undefined : 220} shader={shader || undefined} effect={effect || undefined} shaderAnimated={animated && Boolean(shader || effect)} onShaderError={setError} />
+                  <div key={id} className="middle">
+                    <Live sample={byId(id)} height={id === 'calendar-heatmap' ? undefined : 220} />
+                  </div>
                 ))}
               </Grid>
             </Card>
           </Grid>
 
-          <Section title="3 and 4. Shaders" rule>
-            {gpu === false && <Alert variant="warning">This browser has no WebGPU, so the charts above are drawn on Canvas 2D and ignore shaders.</Alert>}
-            <Grid minColumnWidth="22rem" gap="large">
-              <Stack gap="small">
-                <Select label="Mark shader" value={shaderName} onChange={(e) => { setError(''); setShader(e.target.value); setShaderCode(shaders[e.target.value as keyof typeof shaders] ?? ''); }}>
-                  <option value="none">None</option>
-                  {Object.keys(shaders).map((k) => <option key={k}>{k}</option>)}
-                </Select>
-                <Textarea label="WGSL paint function" className="code-input" rows={12} spellCheck={false} value={shaderCode} placeholder={'fn paint(m: Mark) -> vec4f {\n  return m.color;\n}'} onChange={(e) => { setError(''); setShaderCode(e.target.value); }} />
+          <Section title="Mark and plot fill shaders" rule lede="A mark shader decides how bars, slices and areas are filled. A plot shader runs over the finished picture. Pick one to see it, then edit its code.">
+            {gpu === false && <Alert variant="warning">This browser has no WebGPU, so these charts are drawn on Canvas 2D and ignore shaders.</Alert>}
+            <Grid minColumnWidth="24rem" gap="large">
+              <Stack gap="medium">
+                <Grid minColumnWidth="13rem" gap="medium">
+                  <Select label="Mark shader" value={shaderName} onChange={(e) => { setError(''); setEditing('marks'); setShader(e.target.value); setShaderCode(shaders[e.target.value as keyof typeof shaders] ?? ''); }}>
+                    <option value="none">None</option>
+                    {Object.keys(shaders).map((k) => <option key={k} value={k}>{LABELS[k] ?? k}</option>)}
+                  </Select>
+                  <Select label="Plot shader" value={effectName} onChange={(e) => { setError(''); setEditing('plot'); setEffect(e.target.value); setEffectCode(effects[e.target.value as keyof typeof effects] ?? ''); }}>
+                    <option value="none">None</option>
+                    {Object.keys(effects).map((k) => <option key={k} value={k}>{LABELS[k] ?? k}</option>)}
+                  </Select>
+                </Grid>
+                <ToggleGroup aria-label="Code to edit" value={editing} onChange={(v) => v && setEditing(v)} options={[{ value: 'marks', label: 'Mark code' }, { value: 'plot', label: 'Plot code' }]} />
+                {editing === 'marks' ? (
+                  <Textarea label="WGSL paint function" className="code-input" rows={12} spellCheck={false} value={shaderCode} placeholder={'fn paint(m: Mark) -> vec4f {\n  return m.color;\n}'} onChange={(e) => { setError(''); setShaderCode(e.target.value); }} />
+                ) : (
+                  <Textarea label="WGSL effect function" className="code-input" rows={12} spellCheck={false} value={effectCode} placeholder={'fn effect(uv: vec2f) -> vec4f {\n  return plot(uv);\n}'} onChange={(e) => { setError(''); setEffectCode(e.target.value); }} />
+                )}
+                <Switch label="Redraw every frame, so u.time moves" checked={animated} onChange={(e) => setAnimated(e.target.checked)} />
+                {error && <Alert variant="danger">The shader did not compile, so the plain one is used. {error}</Alert>}
+                <Text size="small" tone="muted">
+                  A paint function receives m.color, m.uv (0 to 1 across the mark), m.px (pixels), m.value and m.series. Both kinds can read u.time, u.size, u.ink and u.surface. A plot shader samples the drawing with plot(uv), premultiplied. Shaders never touch text or controls.
+                </Text>
               </Stack>
-              <Stack gap="small">
-                <Select label="Plot effect" value={effectName} onChange={(e) => { setError(''); setEffect(e.target.value); setEffectCode(effects[e.target.value as keyof typeof effects] ?? ''); }}>
-                  <option value="none">None</option>
-                  {Object.keys(effects).map((k) => <option key={k}>{k}</option>)}
-                </Select>
-                <Textarea label="WGSL effect function" className="code-input" rows={12} spellCheck={false} value={effectCode} placeholder={'fn effect(uv: vec2f) -> vec4f {\n  return plot(uv);\n}'} onChange={(e) => { setError(''); setEffectCode(e.target.value); }} />
-              </Stack>
+              {/* Hatching is off here so the shader is what you see. */}
+              <Card className="studio-stage" style={{ ...variables({ ...settings, patterns: false }), background: settings.surface, color: settings.ink } as CSSProperties}>
+                <Stack gap="large">
+                  {SHADED.map((id) => (
+                    <Live key={id} sample={byId(id)} height={210} shader={shader || undefined} effect={effect || undefined} shaderAnimated={animated && Boolean(shader || effect)} onShaderError={setError} />
+                  ))}
+                </Stack>
+              </Card>
             </Grid>
-            <Switch label="Redraw every frame, so u.time moves" checked={animated} onChange={(e) => setAnimated(e.target.checked)} />
-            {error && <Alert variant="danger">The shader did not compile, so the plain one is used. {error}</Alert>}
-            <Text size="small" tone="muted">
-              A paint function receives m.color, m.uv (0 to 1 across the mark), m.px (pixels), m.value and m.series. Both kinds can read u.time, u.size, u.ink and u.surface. An effect samples the drawn plot with plot(uv), premultiplied. Shaders never touch text or controls.
-            </Text>
           </Section>
 
           <Section title="What to copy" rule>

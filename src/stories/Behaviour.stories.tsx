@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { byId, samples } from '../catalog/samples';
 import { gpuDevice } from '../gpu/surface';
-import { BarChart, CalendarHeatmap, effects, LineChart, shaders, SurfacePlot } from '../index';
+import { effects, shaders } from '../index';
+import { BarChart, CalendarHeatmap, LineChart, SurfacePlot } from '../react';
 import { chartFor, drawn } from './helpers';
 
 const meta: Meta = { title: 'Behaviour' };

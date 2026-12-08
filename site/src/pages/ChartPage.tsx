@@ -1,7 +1,9 @@
-import { Card, Code, Container, Grid, Hero, PrevNext, Section, SimpleTable, Stack, Switch, Text, ToggleGroup } from '@mozabes/ygg-ui';
+import { Card, Code, Container, Grid, Hero, Link, PrevNext, Section, SimpleTable, Stack, Switch, Text, ToggleGroup } from '@mozabes/ygg-ui';
 import { useState } from 'react';
 import { samples, type Sample } from '../../../src/catalog/samples';
-import { Live, plateNumber } from '../Plate';
+import { Frameworks } from '../Frameworks';
+import { Live } from '../ChartCard';
+import { BASE } from '../router';
 import props from '../props.json';
 
 interface Prop { name: string; type: string; optional: boolean; doc: string }
@@ -25,6 +27,10 @@ function PropsTable({ rows, caption }: { rows: Prop[]; caption: string }) {
   );
 }
 
+/** The sample's props as JSON, with long data cut short: it shows the shape. */
+const short = ({ height: _height, ...props }: Record<string, unknown>) =>
+  Array.isArray(props.data) && props.data.length > 4 ? { ...props, data: props.data.slice(0, 4) } : props;
+
 export function ChartPage({ sample }: { sample: Sample }) {
   const [renderer, setRenderer] = useState('auto');
   const [table, setTable] = useState(false);
@@ -34,15 +40,15 @@ export function ChartPage({ sample }: { sample: Sample }) {
   const link = (s: Sample | undefined) => (s ? { title: s.name, href: `/charts/${s.id}` } : undefined);
   return (
     <>
-      <Hero contained size="compact" eyebrow={`${plateNumber(sample)} · ${sample.family}`} title={sample.name} lede={sample.note} />
+      <Hero contained size="compact" eyebrow={sample.family} title={sample.name} lede={sample.note} />
       <Container>
         <Stack gap="large" padding="medium">
           <Stack direction="row" gap="large" wrap align="center">
             <ToggleGroup aria-label="Renderer" value={renderer} onChange={(v) => v && setRenderer(v)} options={[{ value: 'auto', label: 'Auto' }, { value: 'webgpu', label: 'WebGPU' }, { value: 'canvas', label: 'Canvas 2D' }]} />
             <Switch label="Show data table" checked={table} onChange={(e) => setTable(e.target.checked)} />
           </Stack>
-          <Card className="plate">
-            <div ref={(node) => {
+          <Card className="chart-card">
+            <div className="middle" ref={(node) => {
               if (!node) return;
               const read = () => setUsed(node.querySelector<HTMLElement>('.yggc')?.dataset.renderer ?? '');
               const watch = new MutationObserver(read);
@@ -57,7 +63,10 @@ export function ChartPage({ sample }: { sample: Sample }) {
             Drawn with {used === 'webgpu' ? 'WebGPU' : used === 'canvas' ? 'Canvas 2D' : '…'}.{selected ? ` Selected: ${selected}.` : ' Click a mark, or press Enter on it, to select.'}
           </Text>
           <Section title="Example" rule>
-            <Code block language="tsx" copyable wrap>{`import { ${sample.name} } from '@mozabes/ygg-charts';\n\n${sample.code}`}</Code>
+            <Frameworks name={sample.name} code={sample.code} spec={{ chart: sample.name, ...short(sample.props as Record<string, unknown>) }} />
+            <Text size="small">
+              <Link href={`${BASE}/docs/${sample.id}.md`} external>This page as Markdown, for an agent</Link>
+            </Text>
           </Section>
           <Section title="Props" rule>
             <Grid columns={1} gap="large">

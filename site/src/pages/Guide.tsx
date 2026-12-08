@@ -5,13 +5,14 @@ const block = (language: string, code: string) => <Code block language={language
 export function Guide() {
   return (
     <>
-      <Hero contained size="compact" title="Guide" lede="Installing, using it without React, accessibility, and how a chart is put together." />
+      <Hero contained size="compact" title="Guide" lede="Installing, using it with your framework, accessibility, and how a chart is put together." />
       <Container size="medium">
         <Stack gap="large" padding="medium">
           <Section title="Install" rule>
             <Text>The package is not on a registry yet. Build it and pack it, then depend on the tarball.</Text>
             {block('sh', 'yarn build\nnpm pack')}
-            {block('tsx', "import '@mozabes/ygg-charts/styles';\nimport '@mozabes/ygg-charts/themes/atlas.css'; // optional\nimport { BarChart } from '@mozabes/ygg-charts';")}
+            {block('ts', "import '@mozabes/ygg-charts/styles';\nimport '@mozabes/ygg-charts/themes/paper.css'; // optional\n\nimport { BarChart } from '@mozabes/ygg-charts/react'; // or /vue, /solid\nimport { barChart } from '@mozabes/ygg-charts/svelte';\nimport { mountChart, barDef } from '@mozabes/ygg-charts'; // no framework")}
+            <Text size="small" tone="muted">The package has no dependencies. React, Vue and Solid are optional peers, needed only by their own wrapper. The Svelte wrapper imports nothing from Svelte.</Text>
           </Section>
           <Section title="Data" rule>
             <List items={[
@@ -21,10 +22,16 @@ export function Guide() {
               'Width follows the container. Give height in pixels to override the default.',
             ]} />
           </Section>
-          <Section title="Without React" rule>
-            <Text>A chart is a pure function from props and size to a scene. The host puts it on the page with plain DOM, so a wrapper for another framework only has to mount, update and destroy.</Text>
-            {block('ts', "import { mountChart, lineDef } from '@mozabes/ygg-charts/core';\n\nconst chart = mountChart(element, lineDef, { label: 'Visits', data });\nchart.update({ label: 'Visits', data: newer });\nchart.destroy();")}
-            <Text size="small" tone="muted">Vue, Solid and Svelte wrappers are planned, not written.</Text>
+          <Section title="Frameworks" rule>
+            <List items={[
+              'React and Solid: components with the chart props plus ordinary div props.',
+              'Vue: the same. Events are @select and @shader-error, and a switch can be written bare, as in <BarChart horizontal />.',
+              'Svelte: actions, written use:barChart={props} on any element.',
+              'In every one, pass a new array when data changes. Editing one in place is not noticed.',
+              'Charts draw in the browser. On a server each renders an empty element.',
+            ]} />
+            <Text>With no framework, a chart is mounted, updated and destroyed by hand:</Text>
+            {block('ts', "import { mountChart, lineDef } from '@mozabes/ygg-charts';\n\nconst chart = mountChart(element, lineDef, { label: 'Visits', data });\nchart.update({ label: 'Visits', data: newer });\nchart.destroy();")}
           </Section>
           <Section title="Accessibility" rule>
             <List items={[
@@ -39,9 +46,9 @@ export function Guide() {
           <Section title="Layers" rule>
             <Prose>
               <p><strong>Math</strong> (scales, ticks, statistics, layouts), then <strong>marks</strong> (rectangles, points, lines, polygons and bands), then <strong>charts</strong>. Both renderers draw the same marks, so a chart never knows which one is in use.</p>
-              <p>You can write your own chart as a definition and hand it to <code>createChart</code>.</p>
+              <p>You can write your own chart as a definition and hand it to the <code>createChart</code> of your framework.</p>
             </Prose>
-            {block('tsx', "import { createChart, type ChartDef, type CommonProps } from '@mozabes/ygg-charts';\n\nconst dots: ChartDef<CommonProps & { values: number[] }> = {\n  name: 'Dots',\n  defaultHeight: 80,\n  build: ({ values }, { width, height }) => ({\n    marks: values.map((v, i) => ({ type: 'point', x: ((i + 0.5) / values.length) * width, y: height / 2, r: v, fill: 'series-0' })),\n    labels: [],\n    hits: [],\n    table: { columns: ['Value'], rows: values.map((v) => [v]) },\n    summary: `${values.length} dots.`,\n  }),\n};\n\nexport const Dots = createChart(dots);")}
+            {block('tsx', "import type { ChartDef, CommonProps } from '@mozabes/ygg-charts';\nimport { createChart } from '@mozabes/ygg-charts/react';\n\nconst dots: ChartDef<CommonProps & { values: number[] }> = {\n  name: 'Dots',\n  defaultHeight: 80,\n  build: ({ values }, { width, height }) => ({\n    marks: values.map((v, i) => ({ type: 'point', x: ((i + 0.5) / values.length) * width, y: height / 2, r: v, fill: 'series-0' })),\n    labels: [],\n    hits: [],\n    table: { columns: ['Value'], rows: values.map((v) => [v]) },\n    summary: `${values.length} dots.`,\n  }),\n};\n\nexport const Dots = createChart(dots);")}
           </Section>
         </Stack>
       </Container>

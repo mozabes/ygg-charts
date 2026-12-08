@@ -4,11 +4,28 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ygg-charts</title>
-    <link rel="icon" href="%BASE_URL%favicon.svg" />
+    <!-- Pick the theme before the first paint, as the ThemeToggle will: the saved choice, else light.
+         Without this a dark system shows the night colours until the app has loaded. -->
+    <script>
+      (() => {
+        let dark = false;
+        try {
+          dark = localStorage.getItem('ygg-theme') === 'dark';
+        } catch {}
+        document.documentElement.className = dark ? 'ygg-theme-dark yggc-theme-paper-dark' : 'ygg-theme-light';
+      })();
+    </script>
+    <style>
+      html { background: #e9ddc3; }
+      html.ygg-theme-dark { background: #16120d; }
+    </style>
+    <link rel="icon" href="%BASE_URL%favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@400;600&display=swap" />
   </head>
-  <body class="yggc-theme-atlas">
+  <body class="yggc-theme-paper">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

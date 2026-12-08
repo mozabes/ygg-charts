@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
@@ -16,17 +17,29 @@ export default defineConfig({
   plugins: [react()],
   build: {
     lib: {
-      entry: { charts: path.resolve(here, 'src/index.ts'), core: path.resolve(here, 'src/core.ts') },
+      // The root has no dependencies; each wrapper imports only its own framework.
+      entry: Object.fromEntries(
+        Object.entries({ index: 'index', react: 'react/index', vue: 'vue/index', solid: 'solid/index', svelte: 'svelte/index' }).map(([name, file]) => [name, path.resolve(here, `src/${file}.ts`)]),
+      ),
       formats: ['es'],
       fileName: (_format, name) => `${name}.js`,
-      cssFileName: 'charts',
     },
-    rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
+    rollupOptions: { external: [/^react(\/|$|-dom)/, /^vue(\/|$)/, /^solid-js(\/|$)/] },
     sourcemap: true,
   },
   test: {
     projects: [
-      { extends: true, test: { name: 'unit', environment: 'node', include: ['test/**/*.test.ts'] } },
+      { extends: true, test: { name: 'unit', environment: 'node', include: ['test/*.test.ts'] } },
+      {
+        extends: true,
+        plugins: [svelte()],
+        optimizeDeps: { include: ['vue', 'solid-js', 'solid-js/web', 'react-dom/client'] },
+        test: {
+          name: 'wrappers',
+          include: ['test/wrappers/*.test.ts'],
+          browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }] },
+        },
+      },
       {
         extends: true,
         plugins: [storybookTest({ configDir: path.join(here, '.storybook') })],

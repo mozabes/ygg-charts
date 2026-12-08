@@ -1,16 +1,42 @@
 # ygg-charts
 
-React charts drawn with WebGPU, with a Canvas 2D fallback. 35 chart types, themed with CSS variables
-and, if you want, your own WGSL. The only runtime dependency is React (19+).
+Charts drawn with WebGPU, with a Canvas 2D fallback. 35 chart types, no dependencies, and wrappers
+for React, Vue, Solid and Svelte. Themed with CSS variables and, if you want, your own WGSL.
 
 ```tsx
-import { LineChart } from '@mozabes/ygg-charts';
+import { LineChart } from '@mozabes/ygg-charts/react'; // or /vue, /solid
 import '@mozabes/ygg-charts/styles';
 
 <LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />;
 ```
 
-Not published to npm yet.
+| Import | What you get | Needs |
+|---|---|---|
+| `@mozabes/ygg-charts` | chart definitions, `mountChart`, `mountSpec`, `checkSpec`, shaders | nothing |
+| `…/react` | components | React 19+ |
+| `…/vue` | components | Vue 3.4+ |
+| `…/solid` | components | Solid 1.8+ |
+| `…/svelte` | actions: `<div use:barChart={props}>` | nothing imported from Svelte |
+
+Without a framework:
+
+```ts
+import { lineDef, mountChart } from '@mozabes/ygg-charts';
+
+const chart = mountChart(element, lineDef, { label: 'Visits', data });
+chart.update({ label: 'Visits', data: next });
+chart.destroy();
+```
+
+Pass new arrays when data changes; editing an array in place is not noticed. Not published to npm yet.
+
+## For agents
+
+- `ygg-charts search`, `docs` and `check` on the command line; `ygg-charts init` writes them into a
+  project's agent files.
+- A chart can be written as JSON (`{ "chart": "BarChart", "label": …, "data": … }`), checked with no
+  browser, and drawn with `mountSpec`.
+- [AGENTS.md](AGENTS.md) ships in the package; the site has `llms.txt` and a Markdown page per chart.
 
 ## The charts
 
@@ -26,20 +52,20 @@ Not published to npm yet.
 | Flow | Sankey, ChordDiagram, ForceGraph |
 | 3D | SurfacePlot, PointCloud |
 
-[CHARTS.md](CHARTS.md) has a one-line example of each. The docs site and Storybook have the props.
+[CHARTS.md](CHARTS.md) has a one-line example of each. `ygg-charts docs <Name>`, the docs site and Storybook have the props.
 
 ## Theming
 
-1. **Tokens.** `--yggc-*` CSS variables for colour and type. `--ygg-*` variables from ygg-ui are
+- **Tokens.** `--yggc-*` CSS variables for colour and type. `--ygg-*` variables from ygg-ui are
    used when present, and light or dark follows the surface colour.
-2. **Mark style.** Variables for line width, corner radius, point size and hatching.
-3. **Mark shader.** The `shader` prop: a WGSL `fn paint(m: Mark) -> vec4f`.
-4. **Plot effect.** The `effect` prop: a WGSL `fn effect(uv: vec2f) -> vec4f` over the whole plot.
+- **Mark style.** Variables for line width, corner radius, point size and hatching.
+- **Mark shader.** The `shader` prop: a WGSL `fn paint(m: Mark) -> vec4f`.
+- **Plot shader.** The `effect` prop: a WGSL `fn effect(uv: vec2f) -> vec4f` over the whole plot.
 
 `shaders` and `effects` export ready-made ones. A shader that doesn't compile is reported to
-`onShaderError` and the chart draws without it. On the Canvas 2D fallback, levels 1 and 2 apply;
-shaders and effects don't. `@mozabes/ygg-charts/themes/atlas.css` is a ready theme
-(`class="yggc-theme-atlas"`, add `yggc-theme-atlas-dark` for night).
+`onShaderError` and the chart draws without it. On the Canvas 2D fallback, tokens and mark style apply;
+shaders don't. `@mozabes/ygg-charts/themes/paper.css` is a ready theme
+(`class="yggc-theme-paper"`, add `yggc-theme-paper-dark` for night).
 
 ## Accessibility
 
@@ -47,21 +73,6 @@ shaders and effects don't. `@mozabes/ygg-charts/themes/atlas.css` is a ready the
 `"details"` or `"visible"`), and a keyboard readout: arrows, Home, End, Enter and Escape;
 Shift+arrows turns the 3D charts. Series get patterns or symbols as well as colour, and motion stops
 under reduced-motion. It has not yet been tested with a screen reader.
-
-## Without React
-
-The charts themselves are plain TypeScript. `@mozabes/ygg-charts/core` imports no React:
-
-```ts
-import { lineDef, mountChart } from '@mozabes/ygg-charts/core';
-import '@mozabes/ygg-charts/styles';
-
-const chart = mountChart(element, lineDef, { label: 'Visits', data });
-chart.update({ label: 'Visits', data: next });
-chart.destroy();
-```
-
-Pass new arrays when data changes; editing an array in place is not noticed.
 
 ## Develop
 

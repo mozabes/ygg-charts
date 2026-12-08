@@ -1,4 +1,4 @@
-/* The Atlas brand: ygg-ui is themed through its tokens, and only components' outer elements are placed. */
+/* The paper brand: ygg-ui is themed through its tokens, and only components' outer elements are placed. */
 :root,
 html.ygg-theme-light,
 html.ygg-theme-dark {
@@ -9,7 +9,7 @@ html.ygg-theme-dark {
   --hair: #8d7d63;
   --press: #2b62a8;
 }
-html.yggc-theme-atlas-dark {
+html.yggc-theme-paper-dark {
   --paper: #16120d;
   --leaf: #1f1a14;
   --iron: #efe6d0;
@@ -20,7 +20,7 @@ html.yggc-theme-atlas-dark {
 html:root,
 html:root body {
   --ygg-font-sans: 'Libre Caslon Text', Georgia, serif;
-  --ygg-font-display: 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
+  --ygg-font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --ygg-body-background-color: var(--paper);
   --ygg-body-color: var(--iron);
   --ygg-text-strong: var(--iron);
@@ -64,14 +64,29 @@ body {
   margin: 0;
   --ygg-section-space: var(--ygg-spacing-large);
 }
-/* The charts on a page share the card's leaf. */
-.plate {
+/* Cards in a row share a height; the chart takes the spare room and sits in the middle of it. */
+.chart-card > *:has(.middle),
+.chart-card:has(> .middle) {
+  display: flex;
+  flex-direction: column;
+}
+.chart-card > *:has(.middle) {
+  flex: 1;
+}
+.middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+.chart-card {
   outline: 1px solid var(--hair);
   outline-offset: 4px;
   min-width: 0;
   text-align: center;
 }
-.plate .yggc {
+.chart-card .yggc {
   text-align: left;
 }
 .studio-stage {
@@ -91,4 +106,9 @@ body {
 }
 .code-input {
   --ygg-font-sans: ui-monospace, monospace;
+}
+/* ygg-ui's select is a flex box that can be stretched taller than its text; keep the text centred. */
+select {
+  align-items: center;
+  white-space: nowrap;
 }

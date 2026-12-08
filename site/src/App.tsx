@@ -2,16 +2,21 @@ import { Button, Container, EmptyState, Link, Navbar, SiteFooter, ThemeToggle } 
 import { useEffect } from 'react';
 import { samples } from '../../src/catalog/samples';
 import { ChartPage } from './pages/ChartPage';
+import { Agents } from './pages/Agents';
 import { Charts } from './pages/Charts';
 import { Guide } from './pages/Guide';
 import { Home } from './pages/Home';
 import { Theming } from './pages/Theming';
 import { BASE, Router } from './router';
 
+// In development Storybook runs on its own server; a built site carries it underneath.
+const STORYBOOK = import.meta.env.DEV ? 'http://localhost:6007/' : '/storybook/index.html';
+
 const PAGES: Record<string, { title: string; page: () => React.JSX.Element }> = {
-  '/': { title: 'Charts for React, drawn with WebGPU', page: Home },
+  '/': { title: 'Charts drawn with WebGPU', page: Home },
   '/charts': { title: 'The charts', page: Charts },
   '/theming': { title: 'Theming', page: Theming },
+  '/agents': { title: 'For agents', page: Agents },
   '/guide': { title: 'Guide', page: Guide },
 };
 
@@ -23,7 +28,7 @@ function resolve(path: string) {
       title: 'Page not found',
       page: () => (
         <Container size="small">
-          <EmptyState title="No such plate" description="The address may be mistyped or the page may have moved.">
+          <EmptyState title="No such page" description="The address may be mistyped or the page may have moved.">
             <Button href="/">Go to the home page</Button>
           </EmptyState>
         </Container>
@@ -53,19 +58,20 @@ function Page({ path }: { path: string }) {
       >
         {link('/charts', 'Charts')}
         {link('/theming', 'Theming')}
+        {link('/agents', 'Agents')}
         {link('/guide', 'Guide')}
-        <Link href="/storybook/index.html" variant="muted">Storybook</Link>
+        <Link href={STORYBOOK} variant="muted">Storybook</Link>
       </Navbar>
       <Current />
       <SiteFooter
         contained
         brand="ygg-charts"
         columns={[
-          { title: 'Atlas', links: [{ label: 'Charts', href: '/charts' }, { label: 'Theming', href: '/theming' }, { label: 'Guide', href: '/guide' }] },
-          { title: 'Elsewhere', links: [{ label: 'Storybook', href: '/storybook/index.html' }, { label: 'llms.txt', href: '/llms.txt' }] },
+          { title: 'Library', links: [{ label: 'Charts', href: '/charts' }, { label: 'Theming', href: '/theming' }, { label: 'Agents', href: '/agents' }, { label: 'Guide', href: '/guide' }] },
+          { title: 'Elsewhere', links: [{ label: 'Storybook', href: STORYBOOK }, { label: 'GitHub', href: 'https://github.com/mozabes/ygg-charts' }, { label: 'llms.txt', href: '/llms.txt' }] },
         ]}
       >
-        All figures shown on this site are invented.
+        MIT licensed. Made by <Link href="https://mikeobrien.io">Mike O’Brien</Link>. All figures shown on this site are invented.
       </SiteFooter>
     </>
   );

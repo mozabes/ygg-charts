@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 import { random } from '../catalog/samples';
 import { range } from '../core/math';
-import { ScatterChart } from '../index';
+import { ScatterChart } from '../react';
 
 const meta: Meta = { title: 'Behaviour/Scale' };
 export default meta;

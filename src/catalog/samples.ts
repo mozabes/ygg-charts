@@ -2,7 +2,7 @@
  * One sample per chart, shared by the tests, Storybook and the docs site. All data is invented and
  * generated from a fixed seed. `code` is the copyable example shown beside the live chart.
  */
-import * as core from '../core';
+import * as core from '../index';
 import type { ChartDef } from '../core/types';
 import { dateString, dayNumber, range } from '../core/math';
 
@@ -136,7 +136,7 @@ export const samples: Sample[] = [
   sample('MatrixHeatmap', 'Relationship', core.matrixDef, 'A value for every pair of categories.', { label: 'Footfall by day and time', data: matrix, values: true }, `<MatrixHeatmap label="Footfall" data={[{ x: 'Mon', y: 'Morning', value: 42 }]} values />`),
   sample('RadarChart', 'Relationship', core.radarDef, 'Several measures as a shape.', { label: 'Two harbours compared', data: ['Depth', 'Shelter', 'Access', 'Capacity', 'Upkeep'].flatMap((axis, i) => [{ axis, series: 'Old quay', value: [8, 6, 7, 4, 5][i] }, { axis, series: 'New quay', value: [6, 8, 5, 9, 7][i] }]), series: 'series', max: 10 }, `<RadarChart label="Two harbours" data={scores} series="series" max={10} />`),
   sample('CalendarHeatmap', 'Time', core.calendarDef, 'One cell per day, shaded by quartile.', { label: 'Pages written per day', data: year }, `<CalendarHeatmap label="Pages written per day" data={days} weekStart={1} onSelect={openDay} />`),
-  sample('Timeline', 'Time', core.timelineDef, 'Spans of time in lanes.', { label: 'Atlas production', data: expeditions, series: 'kind', marker: '2025-06-20' }, `<Timeline label="Atlas production" data={[{ label: 'Survey', start: '2025-03-04', end: '2025-04-18' }]} />`),
+  sample('Timeline', 'Time', core.timelineDef, 'Spans of time in lanes.', { label: 'Map production', data: expeditions, series: 'kind', marker: '2025-06-20' }, `<Timeline label="Map production" data={[{ label: 'Survey', start: '2025-03-04', end: '2025-04-18' }]} />`),
   sample('Candlestick', 'Time', core.candlestickDef, 'Open, high, low and close.', { label: 'Price of salt', data: candles }, `<Candlestick label="Price of salt" data={[{ date: '2025-03-01', open: 100, high: 103, low: 99, close: 102 }]} />`),
   sample('DonutChart', 'Parts', core.donutDef, 'Parts of a whole. hole={0} makes a pie.', { label: 'Cargo by kind', data: [{ label: 'Timber', value: 38 }, { label: 'Grain', value: 27 }, { label: 'Fish', value: 18 }, { label: 'Iron', value: 11 }, { label: 'Other', value: 6 }], center: '100', centerNote: 'shiploads' }, `<DonutChart label="Cargo by kind" data={[{ label: 'Timber', value: 38 }]} center="100" />`),
   sample('Treemap', 'Parts', core.treemapDef, 'Nested parts as rectangles.', { label: 'Land use', data: tree }, `<Treemap label="Land use" data={[{ label: 'Forest', children: [{ label: 'Pine', value: 420 }] }]} />`),
@@ -144,7 +144,7 @@ export const samples: Sample[] = [
   sample('RoseChart', 'Parts', core.roseDef, 'Petals whose area is the value.', { label: 'Storms by month', data: months.map((label, i) => ({ label, value: round(30 + 26 * Math.cos((i / 12) * Math.PI * 2) + rnd() * 8) })) }, `<RoseChart label="Storms by month" data={[{ label: 'Jan', value: 61 }]} />`),
   sample('Gauge', 'Progress', core.gaugeDef, 'One value on a dial.', { label: 'Reservoir level', value: 68, target: 80, unit: 'percent full' }, `<Gauge label="Reservoir level" value={68} target={80} unit="percent full" />`),
   sample('ProgressRings', 'Progress', core.ringsDef, 'Several goals at once.', { label: 'This week', data: [{ label: 'Walking', value: 82 }, { label: 'Reading', value: 55 }, { label: 'Drawing', value: 34 }] }, `<ProgressRings label="This week" data={[{ label: 'Walking', value: 82, max: 100 }]} />`),
-  sample('BulletChart', 'Progress', core.bulletDef, 'A value against a target and bands.', { label: 'Yearly goals', data: [{ label: 'Maps drawn', value: 31, target: 36, ranges: [15, 28], max: 45 }, { label: 'Plates cut', value: 18, target: 16, ranges: [8, 14], max: 24 }, { label: 'Volumes', value: 3, target: 5, ranges: [2, 4], max: 6 }] }, `<BulletChart label="Yearly goals" data={[{ label: 'Maps drawn', value: 31, target: 36, ranges: [15, 28] }]} />`),
+  sample('BulletChart', 'Progress', core.bulletDef, 'A value against a target and bands.', { label: 'Yearly goals', data: [{ label: 'Maps drawn', value: 31, target: 36, ranges: [15, 28], max: 45 }, { label: 'Sheets cut', value: 18, target: 16, ranges: [8, 14], max: 24 }, { label: 'Volumes', value: 3, target: 5, ranges: [2, 4], max: 6 }] }, `<BulletChart label="Yearly goals" data={[{ label: 'Maps drawn', value: 31, target: 36, ranges: [15, 28] }]} />`),
   sample('Sankey', 'Flow', core.sankeyDef, 'Flows between stages.', { label: 'Where raw goods go', data: flows }, `<Sankey label="Where raw goods go" data={[{ source: 'Timber', target: 'Sawmill', value: 60 }]} />`),
   sample('ChordDiagram', 'Flow', core.chordDef, 'Flows among one set of groups.', { label: 'Journeys between towns', data: travel }, `<ChordDiagram label="Journeys" data={[{ source: 'Bergen', target: 'Oslo', value: 34 }]} />`),
   sample('ForceGraph', 'Flow', core.forceDef, 'A network that always lays out the same way.', { label: 'Paths between places', data: paths }, `<ForceGraph label="Paths" data={[{ source: 'Mill', target: 'Ford', value: 1 }]} />`),
