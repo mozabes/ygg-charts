@@ -27,10 +27,6 @@ function PropsTable({ rows, caption }: { rows: Prop[]; caption: string }) {
   );
 }
 
-/** The sample's props as JSON, with long data cut short: it shows the shape. */
-const short = ({ height: _height, ...props }: Record<string, unknown>) =>
-  Array.isArray(props.data) && props.data.length > 4 ? { ...props, data: props.data.slice(0, 4) } : props;
-
 export function ChartPage({ sample }: { sample: Sample }) {
   const [renderer, setRenderer] = useState('auto');
   const [table, setTable] = useState(false);
@@ -48,7 +44,7 @@ export function ChartPage({ sample }: { sample: Sample }) {
             <Switch label="Show data table" checked={table} onChange={(e) => setTable(e.target.checked)} />
           </Stack>
           <Card className="chart-card">
-            <div className="middle" ref={(node) => {
+            <div ref={(node) => {
               if (!node) return;
               const read = () => setUsed(node.querySelector<HTMLElement>('.yggc')?.dataset.renderer ?? '');
               const watch = new MutationObserver(read);
@@ -63,7 +59,7 @@ export function ChartPage({ sample }: { sample: Sample }) {
             Drawn with {used === 'webgpu' ? 'WebGPU' : used === 'canvas' ? 'Canvas 2D' : '…'}.{selected ? ` Selected: ${selected}.` : ' Click a mark, or press Enter on it, to select.'}
           </Text>
           <Section title="Example" rule>
-            <Frameworks name={sample.name} code={sample.code} spec={{ chart: sample.name, ...short(sample.props as Record<string, unknown>) }} />
+            <Frameworks name={sample.name} code={sample.code} />
             <Text size="small">
               <Link href={`${BASE}/docs/${sample.id}.md`} external>This page as Markdown, for an agent</Link>
             </Text>

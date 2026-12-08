@@ -68,7 +68,7 @@ function Page({ path }: { path: string }) {
         brand="ygg-charts"
         columns={[
           { title: 'Library', links: [{ label: 'Charts', href: '/charts' }, { label: 'Theming', href: '/theming' }, { label: 'Agents', href: '/agents' }, { label: 'Guide', href: '/guide' }] },
-          { title: 'Elsewhere', links: [{ label: 'Storybook', href: STORYBOOK }, { label: 'GitHub', href: 'https://github.com/mozabes/ygg-charts' }, { label: 'llms.txt', href: '/llms.txt' }] },
+          { title: 'Elsewhere', links: [{ label: 'Storybook', href: STORYBOOK }, { label: 'GitHub', href: 'https://github.com/mozabes/ygg-charts' }, { label: 'llms.txt', href: '/llms.txt' }, { label: 'llms-full.txt', href: '/llms-full.txt' }] },
         ]}
       >
         MIT licensed. Made by <Link href="https://mikeobrien.io">Mike O’Brien</Link>. All figures shown on this site are invented.

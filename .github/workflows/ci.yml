@@ -22,6 +22,7 @@ jobs:
       # The library only: the site's types need the sibling ygg-ui checkout.
       - run: yarn tsc --noEmit
       - run: yarn playwright install --with-deps chromium
-      # No GPU on this runner, so the WebGPU stories skip with a warning.
+      # No real GPU on this runner. WebGPU stories usually skip with a warning; Chromium may
+      # offer a software adapter that it then loses.
       - run: yarn test
       - run: yarn build

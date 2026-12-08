@@ -14,7 +14,14 @@ export function chartFor(sample: Sample) {
 /** Wait until the chart has picked a renderer and drawn something. */
 export async function drawn(canvasElement: HTMLElement) {
   const root = canvasElement.querySelector<HTMLElement>('.yggc')!;
-  await waitFor(() => expect(Number(root.dataset.drawn)).toBeGreaterThan(0), { timeout: 8000 });
+  await waitFor(
+    () => {
+      expect(Number(root.dataset.drawn)).toBeGreaterThan(0);
+      // Briefly unset while a surface is replaced, as after a lost GPU device.
+      expect(root.dataset.renderer).toBeDefined();
+    },
+    { timeout: 8000 },
+  );
   return root;
 }
 

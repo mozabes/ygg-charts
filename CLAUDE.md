@@ -48,7 +48,8 @@ Put behaviour in `host/`, never in one wrapper. `host/wrap.ts` holds what wrappe
 ## Testing notes
 
 Stories are the browser tests, plus `test/wrappers/` for each framework. The WebGPU ones skip with a warning when there is no adapter, so a
-green run on a machine without a GPU has not tested the GPU path. Headless Chromium gets a real
+green run on a machine without a GPU has not tested the GPU path. CI may get a software adapter and then
+lose it, so never assume a chart keeps one renderer: wait with `drawn()`. Headless Chromium gets a real
 adapter with the flags in `vite.config.ts`.
 
 Ports: Storybook 6007, site 5193.

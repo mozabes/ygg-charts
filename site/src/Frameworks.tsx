@@ -1,9 +1,8 @@
-import { Code, Stack, ToggleGroup } from '@mozabes/ygg-ui';
-import { useState } from 'react';
+import { Code, Tabs } from '@mozabes/ygg-ui';
 import * as library from '../../src';
 import { charts } from '../../src/registry';
 
-const NAMES = ['React', 'Vue', 'Solid', 'Svelte', 'Plain JS', 'JSON'] as const;
+const NAMES = ['React', 'Vue', 'Solid', 'Svelte', 'Vanilla JS'] as const;
 type Framework = (typeof NAMES)[number];
 
 /** `label="a" data={rows} trend` as the entries of an object literal. */
@@ -43,7 +42,7 @@ function asObject(jsx: string, name: string): string {
 /** `data={rows}` in JSX is `:data="rows"` in a Vue template. */
 const asVue = (jsx: string) => jsx.replace(/(\w+)=\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g, (_, key, value) => `:${key}="${value.replace(/"/g, "'")}"`);
 
-function example(framework: Framework, name: string, code: string, spec: object): [string, string] {
+function example(framework: Framework, name: string, code: string): [string, string] {
   const styles = "import '@mozabes/ygg-charts/styles';";
   const lower = name[0].toLowerCase() + name.slice(1);
   const def = DEFS[name];
@@ -56,22 +55,22 @@ function example(framework: Framework, name: string, code: string, spec: object)
       return ['vue', `<script setup>\n${styles}\nimport { ${name} } from '@mozabes/ygg-charts/vue';\n</script>\n\n<template>\n  ${asVue(code)}\n</template>`];
     case 'Svelte':
       return ['svelte', `<script>\n  ${styles}\n  import { ${lower} } from '@mozabes/ygg-charts/svelte';\n</script>\n\n<div use:${lower}={${asObject(code, name)}}></div>`];
-    case 'Plain JS':
-      return ['ts', `${styles}\nimport { mountChart, ${def} } from '@mozabes/ygg-charts';\n\nmountChart(element, ${def}, ${asObject(code, name)});`];
     default:
-      return ['json', JSON.stringify(spec)];
+      return ['ts', `${styles}\nimport { mountChart, ${def} } from '@mozabes/ygg-charts';\n\nmountChart(element, ${def}, ${asObject(code, name)});`];
   }
 }
 
 const DEFS = Object.fromEntries(Object.entries(charts).map(([name, def]) => [name, Object.entries(library).find(([, v]) => v === def)![0]]));
 
-export function Frameworks({ name, code, spec }: { name: string; code: string; spec: object }) {
-  const [framework, setFramework] = useState<Framework>('React');
-  const [language, text] = example(framework, name, code, spec);
+export function Frameworks({ name, code }: { name: string; code: string }) {
   return (
-    <Stack gap="small">
-      <ToggleGroup aria-label="Framework" value={framework} onChange={(v) => v && setFramework(v as Framework)} options={NAMES.map((n) => ({ value: n, label: n }))} />
-      <Code block language={language} copyable wrap>{text}</Code>
-    </Stack>
+    <Tabs
+      label="Framework"
+      variant="pill"
+      tabs={NAMES.map((framework) => {
+        const [language, text] = example(framework, name, code);
+        return { value: framework, label: framework, content: <Code block language={language} copyable wrap>{text}</Code> };
+      })}
+    />
   );
 }

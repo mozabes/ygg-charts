@@ -107,9 +107,9 @@ export function Theming() {
             <Card className="studio-stage" style={{ ...variables(settings), background: settings.surface, color: settings.ink } as CSSProperties}>
               <Grid minColumnWidth="18rem" gap="large">
                 {DEMOS.map((id) => (
-                  <div key={id} className="middle">
+                  <Stack key={id} justify="center">
                     <Live sample={byId(id)} height={id === 'calendar-heatmap' ? undefined : 220} />
-                  </div>
+                  </Stack>
                 ))}
               </Grid>
             </Card>

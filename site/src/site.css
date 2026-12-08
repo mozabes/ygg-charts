@@ -64,22 +64,6 @@ body {
   margin: 0;
   --ygg-section-space: var(--ygg-spacing-large);
 }
-/* Cards in a row share a height; the chart takes the spare room and sits in the middle of it. */
-.chart-card > *:has(.middle),
-.chart-card:has(> .middle) {
-  display: flex;
-  flex-direction: column;
-}
-.chart-card > *:has(.middle) {
-  flex: 1;
-}
-.middle {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-}
 .chart-card {
   outline: 1px solid var(--hair);
   outline-offset: 4px;
@@ -107,8 +91,7 @@ body {
 .code-input {
   --ygg-font-sans: ui-monospace, monospace;
 }
-/* ygg-ui's select is a flex box that can be stretched taller than its text; keep the text centred. */
-select {
-  align-items: center;
-  white-space: nowrap;
+/* The four points that close the home page need air around them. */
+.closing {
+  padding-block: var(--ygg-spacing-2x-large) 5rem;
 }

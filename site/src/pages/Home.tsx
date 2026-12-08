@@ -28,9 +28,9 @@ export function Home() {
             {FEATURED.map((id) => <ChartCard key={id} sample={byId(id)} height={260} linked />)}
           </Grid>
           <Section title="One import, plain data" rule>
-            <Frameworks name="LineChart" code='<LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />' spec={{ chart: 'LineChart', label: 'Minutes walked per day', data: [{ date: '2026-03-01', minutes: 41 }], x: 'date', y: 'minutes', target: 45 }} />
+            <Frameworks name="LineChart" code='<LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />' />
           </Section>
-          <Grid minColumnWidth="16rem" gap="large">
+          <Grid minColumnWidth="24rem" gap="2xLarge" className="closing">
             <Section title="Read by everyone">
               <Text>Every chart has a name, a one-sentence summary, a data table and a keyboard readout. Patterns and symbols back up colour where a theme asks for them.</Text>
             </Section>

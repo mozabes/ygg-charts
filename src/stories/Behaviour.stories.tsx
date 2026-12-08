@@ -239,3 +239,21 @@ export const FollowsThemeChanges: Story = {
     expect(count(0)).toBe(0);
   },
 };
+
+export const RecoversFromALostDevice: Story = {
+  render: () => <BarChart label="Trees" data={bars} animate={false} />,
+  play: async ({ canvasElement }) => {
+    const root = await drawn(canvasElement);
+    const device = await gpuDevice();
+    if (!device || root.dataset.renderer !== 'webgpu') {
+      console.warn('SKIPPED: no WebGPU adapter here, so device loss was not exercised.');
+      return;
+    }
+    const before = root.querySelector('canvas');
+    device.destroy();
+    await waitFor(() => expect(root.querySelector('canvas')).not.toBe(before), { timeout: 8000 });
+    await drawn(canvasElement);
+    // A new device where one can be had, else Canvas 2D: either way, a picture.
+    expect(['webgpu', 'canvas']).toContain(root.dataset.renderer);
+  },
+};
