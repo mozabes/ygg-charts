@@ -1,0 +1,1378 @@
+{
+ "common": [
+  {
+   "name": "label",
+   "type": "string",
+   "optional": false,
+   "doc": "Accessible name. Required: say what the chart shows."
+  },
+  {
+   "name": "height",
+   "type": "number",
+   "optional": true,
+   "doc": "Plot height in CSS pixels. Width always follows the container."
+  },
+  {
+   "name": "renderer",
+   "type": "'auto' | 'webgpu' | 'canvas'",
+   "optional": true,
+   "doc": "`auto` uses WebGPU when the browser has it, else Canvas 2D."
+  },
+  {
+   "name": "table",
+   "type": "'hidden' | 'details' | 'visible'",
+   "optional": true,
+   "doc": "Where the data table goes: for screen readers only, behind a disclosure, or always shown."
+  },
+  {
+   "name": "legend",
+   "type": "boolean",
+   "optional": true,
+   "doc": "Set false to hide the legend."
+  },
+  {
+   "name": "animate",
+   "type": "boolean",
+   "optional": true,
+   "doc": "Set false to turn off transitions."
+  },
+  {
+   "name": "emptyText",
+   "type": "string",
+   "optional": true,
+   "doc": "Text shown when there is nothing to plot."
+  },
+  {
+   "name": "shader",
+   "type": "string",
+   "optional": true,
+   "doc": "WGSL defining `fn paint(m: Mark) -> vec4f`. WebGPU only."
+  },
+  {
+   "name": "effect",
+   "type": "string",
+   "optional": true,
+   "doc": "WGSL defining `fn effect(uv: vec2f) -> vec4f`, applied to the whole plot. WebGPU only."
+  },
+  {
+   "name": "shaderAnimated",
+   "type": "boolean",
+   "optional": true,
+   "doc": "Redraw every frame so shaders can use `u.time`."
+  },
+  {
+   "name": "onShaderError",
+   "type": "void",
+   "optional": true,
+   "doc": ""
+  },
+  {
+   "name": "onSelect",
+   "type": "void",
+   "optional": true,
+   "doc": "A mark was clicked, or Enter pressed on it."
+  }
+ ],
+ "own": {
+  "LineChart": [
+   {
+    "name": "target",
+    "type": "number",
+    "optional": true,
+    "doc": "A dashed reference line at this value."
+   },
+   {
+    "name": "targetLabel",
+    "type": "string",
+    "optional": true,
+    "doc": ""
+   },
+   {
+    "name": "step",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Draw steps instead of straight segments."
+   },
+   {
+    "name": "points",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Mark each data point."
+   },
+   {
+    "name": "maxGap",
+    "type": "number",
+    "optional": true,
+    "doc": "Break the line where neighbours are further apart than this (days for dates)."
+   },
+   {
+    "name": "endLabels",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Name each series at the end of its line."
+   },
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Dates (`YYYY-MM-DD`), numbers or categories. Default `\"x\"`."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"y\"`. A null or missing value leaves a gap."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   }
+  ],
+  "AreaChart": [
+   {
+    "name": "stack",
+    "type": "'none' | 'stacked' | 'stream'",
+    "optional": true,
+    "doc": "`stream` centres the stack, which makes a streamgraph."
+   },
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Dates (`YYYY-MM-DD`), numbers or categories. Default `\"x\"`."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"y\"`. A null or missing value leaves a gap."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   }
+  ],
+  "Streamgraph": [
+   {
+    "name": "stack",
+    "type": "'none' | 'stacked' | 'stream'",
+    "optional": true,
+    "doc": "`stream` centres the stack, which makes a streamgraph."
+   },
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Dates (`YYYY-MM-DD`), numbers or categories. Default `\"x\"`."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"y\"`. A null or missing value leaves a gap."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   }
+  ],
+  "Sparkline": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "Numbers (null for a gap), or records read with `value`."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s number. A key or a function; default \"value\"."
+   },
+   {
+    "name": "variant",
+    "type": "'line' | 'area' | 'bar'",
+    "optional": true,
+    "doc": ""
+   },
+   {
+    "name": "domain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the value axis. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "BarChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Category (or date) of each bar. Default `\"x\"`."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"y\"`."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "mode",
+    "type": "'grouped' | 'stacked'",
+    "optional": true,
+    "doc": "How several series share a category."
+   },
+   {
+    "name": "horizontal",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Lay categories down the side."
+   },
+   {
+    "name": "values",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Write each bar's value beside it."
+   },
+   {
+    "name": "target",
+    "type": "number",
+    "optional": true,
+    "doc": "A reference line at this value."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   }
+  ],
+  "LollipopChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "horizontal",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Lay categories down the side."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "DumbbellChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"label\"`."
+   },
+   {
+    "name": "start",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"start\"`."
+   },
+   {
+    "name": "end",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"end\"`."
+   },
+   {
+    "name": "startLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Name of the first value."
+   },
+   {
+    "name": "endLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Name of the second value."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "SlopeChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"label\"`."
+   },
+   {
+    "name": "start",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"start\"`."
+   },
+   {
+    "name": "end",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"end\"`."
+   },
+   {
+    "name": "startLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Name of the first value."
+   },
+   {
+    "name": "endLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Name of the second value."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Waterfall": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "The change at each step. Default `\"y\"`."
+   },
+   {
+    "name": "total",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "True for a step that shows the running total instead of a change."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Histogram": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "Numbers, or records read with `value`."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s number. A key or a function; default \"value\"."
+   },
+   {
+    "name": "bins",
+    "type": "number",
+    "optional": true,
+    "doc": "Roughly how many bins."
+   },
+   {
+    "name": "domain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the value axis. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "DensityPlot": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "The number being measured. Default `\"value\"`."
+   },
+   {
+    "name": "group",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "One box, violin, swarm or curve per group. Default `\"group\"`."
+   },
+   {
+    "name": "domain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the value axis. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "BoxPlot": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "The number being measured. Default `\"value\"`."
+   },
+   {
+    "name": "group",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "One box, violin, swarm or curve per group. Default `\"group\"`."
+   },
+   {
+    "name": "domain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the value axis. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "ViolinPlot": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "The number being measured. Default `\"value\"`."
+   },
+   {
+    "name": "group",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "One box, violin, swarm or curve per group. Default `\"group\"`."
+   },
+   {
+    "name": "domain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the value axis. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Beeswarm": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "The number being measured. Default `\"value\"`."
+   },
+   {
+    "name": "group",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "One box, violin, swarm or curve per group. Default `\"group\"`."
+   },
+   {
+    "name": "domain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the value axis. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "ScatterChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "size",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Makes it a bubble chart: point area follows this value."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s name."
+   },
+   {
+    "name": "maxRadius",
+    "type": "number",
+    "optional": true,
+    "doc": ""
+   },
+   {
+    "name": "xDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for x. Default: fitted to the data."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "trend",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Least-squares line through all points."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   }
+  ],
+  "Hexbin": [
+   {
+    "name": "radius",
+    "type": "number",
+    "optional": true,
+    "doc": "Hexagon radius in pixels."
+   },
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "xDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for x. Default: fitted to the data."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "ContourPlot": [
+   {
+    "name": "levels",
+    "type": "number",
+    "optional": true,
+    "doc": "How many levels to draw."
+   },
+   {
+    "name": "points",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Draw the points over the contours."
+   },
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "xDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for x. Default: fitted to the data."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "ParallelCoordinates": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "dimensions",
+    "type": "string[]",
+    "optional": false,
+    "doc": "Keys of the numeric columns, one axis each."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s name."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "MatrixHeatmap": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s number. A key or a function; default \"value\"."
+   },
+   {
+    "name": "diverging",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Two hues around a midpoint, for values with a direction."
+   },
+   {
+    "name": "midpoint",
+    "type": "number",
+    "optional": true,
+    "doc": "Where the two hues meet. Default 0."
+   },
+   {
+    "name": "values",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Write the values on the chart."
+   },
+   {
+    "name": "domain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the value axis. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "RadarChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "One row per axis and series."
+   },
+   {
+    "name": "axis",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"axis\"`."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s number. A key or a function; default \"value\"."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "optional": true,
+    "doc": "High end of the scale."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "CalendarHeatmap": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "date",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"date\"`."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"value\"`. Several rows for one day are added together."
+   },
+   {
+    "name": "start",
+    "type": "string",
+    "optional": true,
+    "doc": "First and last day shown. Default: a year ending on the latest date in the data."
+   },
+   {
+    "name": "end",
+    "type": "string",
+    "optional": true,
+    "doc": "Reads where each item ends."
+   },
+   {
+    "name": "weekStart",
+    "type": "0 | 1",
+    "optional": true,
+    "doc": "0 for Sunday, 1 for Monday."
+   },
+   {
+    "name": "levels",
+    "type": "number[]",
+    "optional": true,
+    "doc": "Ascending thresholds: a value at or above `levels[i]` gets shade `i + 1`. Default: quartiles."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Timeline": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "One bar per row of data."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Row name. Rows with the same name share a lane. Default `\"label\"`."
+   },
+   {
+    "name": "start",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads where each item begins."
+   },
+   {
+    "name": "end",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads where each item ends."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "marker",
+    "type": "string | number",
+    "optional": true,
+    "doc": "A vertical line, such as today."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   }
+  ],
+  "Candlestick": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "`{ date, open, high, low, close }`"
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "DonutChart": [
+   {
+    "name": "hole",
+    "type": "number",
+    "optional": true,
+    "doc": "Hole size from 0 (a pie) to 0.9."
+   },
+   {
+    "name": "center",
+    "type": "string",
+    "optional": true,
+    "doc": "Large text in the hole, and a line under it."
+   },
+   {
+    "name": "centerNote",
+    "type": "string",
+    "optional": true,
+    "doc": ""
+   },
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"label\"`."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"value\"`."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Treemap": [
+   {
+    "name": "data",
+    "type": "TreeNode[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Sunburst": [
+   {
+    "name": "data",
+    "type": "TreeNode[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "RoseChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"label\"`."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Default `\"value\"`."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Gauge": [
+   {
+    "name": "value",
+    "type": "number | null",
+    "optional": false,
+    "doc": "Reads each row’s number. A key or a function; default \"value\"."
+   },
+   {
+    "name": "min",
+    "type": "number",
+    "optional": true,
+    "doc": "Low end of the scale. Default 0."
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "optional": true,
+    "doc": "High end of the scale."
+   },
+   {
+    "name": "target",
+    "type": "number",
+    "optional": true,
+    "doc": "A reference line at this value."
+   },
+   {
+    "name": "unit",
+    "type": "string",
+    "optional": true,
+    "doc": "Written under the number."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "ProgressRings": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "`{ label, value, max? }`, outermost first."
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "optional": true,
+    "doc": "High end of the scale."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "BulletChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "`{ label, value, target?, ranges?: number[], max? }`"
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "Sankey": [
+   {
+    "name": "data",
+    "type": "Link[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "ChordDiagram": [
+   {
+    "name": "data",
+    "type": "Link[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "ForceGraph": [
+   {
+    "name": "data",
+    "type": "Link[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "nodes",
+    "type": "GraphNode[]",
+    "optional": true,
+    "doc": "Optional: adds groups, sizes and unconnected nodes."
+   },
+   {
+    "name": "allLabels",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Label every node, not only the best connected."
+   }
+  ],
+  "SurfacePlot": [
+   {
+    "name": "data",
+    "type": "number[][]",
+    "optional": false,
+    "doc": "`data[row][column]` is the height there."
+   },
+   {
+    "name": "xLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Name of the x axis."
+   },
+   {
+    "name": "yLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Name of the height axis."
+   },
+   {
+    "name": "zLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Name of the depth axis."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ],
+  "PointCloud": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "z",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s depth. A key or a function; default \"z\"."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table."
+   }
+  ]
+ }
+}

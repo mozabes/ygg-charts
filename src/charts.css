@@ -1,0 +1,206 @@
+/* Layout and chrome around the canvas. Colours come from --yggc-*, then --ygg-*, then the text colour. */
+.yggc {
+  --_ink: var(--yggc-ink, var(--ygg-text-strong, currentColor));
+  --_muted: var(--yggc-muted, var(--ygg-text-muted, color-mix(in srgb, currentColor 65%, transparent)));
+  --_rule: var(--yggc-grid, var(--ygg-panel-border-color, color-mix(in srgb, currentColor 20%, transparent)));
+  --_panel: var(--yggc-surface, var(--ygg-panel-background-color, Canvas));
+  --_size: var(--yggc-font-size, 11px);
+  position: relative;
+  min-width: 0;
+  font-family: var(--yggc-font, var(--ygg-font-sans, inherit));
+  font-size: var(--_size);
+  line-height: 1.3;
+}
+.yggc-plot {
+  position: relative;
+  width: 100%;
+  outline: none;
+}
+.yggc-plot:focus-visible {
+  outline: 2px solid var(--yggc-accent, var(--ygg-text-accent, Highlight));
+  outline-offset: 2px;
+}
+.yggc-stage,
+.yggc-labels,
+.yggc-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.yggc-labels {
+  overflow: visible;
+  pointer-events: none;
+}
+.yggc-label {
+  position: absolute;
+  color: var(--_muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.yggc-label-label,
+.yggc-label-value {
+  color: var(--_ink);
+}
+.yggc-label-title {
+  color: var(--_ink);
+  font-family: var(--yggc-font-display, inherit);
+  font-size: calc(var(--_size) * 2.4);
+}
+.yggc-label-note {
+  color: var(--_muted);
+  font-style: italic;
+}
+.yggc-label[data-inverted] {
+  color: var(--_ink);
+  background: color-mix(in srgb, var(--_panel) 86%, transparent);
+  padding: 0 3px;
+  border-radius: 2px;
+}
+.yggc [hidden] {
+  display: none !important;
+}
+.yggc-guide {
+  position: absolute;
+  pointer-events: none;
+  border: 0 dashed var(--_muted);
+}
+.yggc-guide-x {
+  top: 0;
+  bottom: 0;
+  border-left-width: 1px;
+}
+.yggc-guide-y {
+  left: 0;
+  right: 0;
+  border-top-width: 1px;
+}
+.yggc-focus {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 2px solid var(--_ink);
+}
+.yggc-focus[data-shape='circle'] {
+  border-radius: 50%;
+}
+.yggc-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(260px, 100%);
+  padding: 6px 9px;
+  background: var(--_panel);
+  color: var(--_ink);
+  border: 1px solid var(--_rule);
+  border-radius: var(--yggc-tip-radius, var(--ygg-border-radius-small, 4px));
+  box-shadow: var(--yggc-tip-shadow, 0 4px 14px rgb(0 0 0 / 0.18));
+}
+.yggc-tip-title {
+  color: var(--_muted);
+}
+.yggc-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.yggc-tip-row strong {
+  margin-left: auto;
+  padding-left: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.yggc-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--_muted);
+}
+.yggc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--_ink);
+}
+.yggc-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.yggc-key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--key);
+}
+.yggc-key[data-symbol='line'] {
+  height: 3px;
+  width: 14px;
+}
+.yggc-key[data-symbol='circle'] {
+  border-radius: 50%;
+}
+.yggc-key[data-symbol='ring'] {
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid var(--key);
+  box-sizing: border-box;
+}
+.yggc-key[data-symbol='diamond'] {
+  transform: rotate(45deg) scale(0.85);
+}
+.yggc-key[data-symbol='triangle'] {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.yggc-key[data-symbol='cross'] {
+  clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
+}
+.yggc-key[data-pattern='diagonal'],
+.yggc-key[data-pattern='dense'] {
+  background-image: repeating-linear-gradient(135deg, transparent 0 2px, var(--_panel) 2px 3.5px);
+}
+.yggc-key[data-pattern='antidiagonal'] {
+  background-image: repeating-linear-gradient(45deg, transparent 0 2px, var(--_panel) 2px 3.5px);
+}
+.yggc-key[data-pattern='horizontal'] {
+  background-image: repeating-linear-gradient(0deg, transparent 0 2px, var(--_panel) 2px 3.5px);
+}
+.yggc-key[data-pattern='vertical'] {
+  background-image: repeating-linear-gradient(90deg, transparent 0 2px, var(--_panel) 2px 3.5px);
+}
+.yggc-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.yggc-table table {
+  border-collapse: collapse;
+  margin-top: 8px;
+  color: var(--_ink);
+}
+.yggc-table caption {
+  text-align: left;
+  color: var(--_muted);
+}
+.yggc-table th,
+.yggc-table td {
+  padding: 3px 10px 3px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--_rule);
+  font-variant-numeric: tabular-nums;
+}
+@media (forced-colors: active) {
+  .yggc-key {
+    forced-color-adjust: none;
+  }
+}

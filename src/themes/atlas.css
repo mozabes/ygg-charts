@@ -1,0 +1,59 @@
+/*
+ * Atlas: ink on paper, hatching, hairlines. Add `yggc-theme-atlas` to a chart or any ancestor.
+ * Add `yggc-theme-atlas-dark` too for the night edition. Colours were checked with a
+ * colour-blindness validator; hatching and symbols carry identity as well as colour.
+ * Load Libre Caslon and Libre Franklin yourself for the intended lettering.
+ */
+.yggc-theme-atlas {
+  --yggc-surface: #f4ecda;
+  --yggc-ink: #241d14;
+  --yggc-muted: #5c5040;
+  --yggc-grid: #d8caa9;
+  --yggc-accent: #c8442c;
+  --yggc-series-1: #c8442c;
+  --yggc-series-2: #2b62a8;
+  --yggc-series-3: #a87a00;
+  --yggc-series-4: #1f8a70;
+  --yggc-series-5: #93477f;
+  --yggc-series-6: #b4651d;
+  --yggc-series-7: #0083a8;
+  --yggc-series-8: #4a6b2a;
+  --yggc-ramp-low: #dfdcc8;
+  --yggc-ramp-high: #1d4373;
+  --yggc-diverging-low: #b0381f;
+  --yggc-diverging-mid: #e6dcc2;
+  --yggc-diverging-high: #1d4f8c;
+  --yggc-positive: #2d6a45;
+  --yggc-negative: #b0381f;
+  --yggc-patterns: 1;
+  --yggc-radius: 0;
+  --yggc-line-width: 2.2;
+  --yggc-font: 'Libre Franklin', 'Franklin Gothic Medium', system-ui, sans-serif;
+  --yggc-font-display: 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
+  --yggc-tip-radius: 0;
+  --yggc-tip-shadow: 3px 3px 0 rgb(36 29 20 / 0.18);
+}
+.yggc-theme-atlas.yggc-theme-atlas-dark,
+.yggc-theme-atlas-dark .yggc-theme-atlas {
+  --yggc-surface: #1f1a14;
+  --yggc-ink: #efe6d0;
+  --yggc-muted: #b3a58a;
+  --yggc-grid: #453b2c;
+  --yggc-accent: #d8603f;
+  --yggc-series-1: #d8603f;
+  --yggc-series-2: #3d8bd9;
+  --yggc-series-3: #c08a00;
+  --yggc-series-4: #22a07e;
+  --yggc-series-5: #b565b0;
+  --yggc-series-6: #c9762c;
+  --yggc-series-7: #00a0c4;
+  --yggc-series-8: #c4506a;
+  --yggc-ramp-low: #2c3238;
+  --yggc-ramp-high: #a9cdf2;
+  --yggc-diverging-low: #e2765c;
+  --yggc-diverging-mid: #3b342a;
+  --yggc-diverging-high: #78abe4;
+  --yggc-positive: #6fbf8a;
+  --yggc-negative: #e2765c;
+  --yggc-tip-shadow: 3px 3px 0 rgb(0 0 0 / 0.45);
+}

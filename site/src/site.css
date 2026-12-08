@@ -1,0 +1,94 @@
+/* The Atlas brand: ygg-ui is themed through its tokens, and only components' outer elements are placed. */
+:root,
+html.ygg-theme-light,
+html.ygg-theme-dark {
+  --paper: #e9ddc3;
+  --leaf: #f4ecda;
+  --iron: #241d14;
+  --faded: #5c5040;
+  --hair: #8d7d63;
+  --press: #2b62a8;
+}
+html.yggc-theme-atlas-dark {
+  --paper: #16120d;
+  --leaf: #1f1a14;
+  --iron: #efe6d0;
+  --faded: #b3a58a;
+  --hair: #6b5d45;
+  --press: #78abe4;
+}
+html:root,
+html:root body {
+  --ygg-font-sans: 'Libre Caslon Text', Georgia, serif;
+  --ygg-font-display: 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
+  --ygg-body-background-color: var(--paper);
+  --ygg-body-color: var(--iron);
+  --ygg-text-strong: var(--iron);
+  --ygg-text-muted: var(--faded);
+  --ygg-text-faint: var(--faded);
+  --ygg-text-accent: var(--press);
+  --ygg-secondary-text-color: var(--faded);
+  --ygg-panel-background-color: var(--leaf);
+  --ygg-panel-border-color: var(--hair);
+  --ygg-card-border-color: var(--iron);
+  --ygg-card-border-radius: 0;
+  --ygg-card-background: var(--leaf);
+  --ygg-card-shadow: none;
+  --ygg-surface-base-color: var(--leaf);
+  --ygg-surface-raised-color: var(--leaf);
+  --ygg-surface-raised-color-hover: var(--paper);
+  --ygg-surface-overlay-color: var(--leaf);
+  --ygg-surface-border-soft-color: var(--hair);
+  --ygg-input-background-color: var(--leaf);
+  --ygg-input-background-color-hover: var(--leaf);
+  --ygg-input-background-color-focus: var(--leaf);
+  --ygg-input-border-color: var(--hair);
+  --ygg-input-color: var(--iron);
+  --ygg-input-label-color: var(--iron);
+  --ygg-fill-primary: var(--iron);
+  --ygg-fill-primary-hover: var(--press);
+  --ygg-fill-primary-active: var(--press);
+  --ygg-fill-primary-label: var(--leaf);
+  --ygg-code-background: var(--leaf);
+  --ygg-code-color: var(--iron);
+  --ygg-code-border: var(--hair);
+  --ygg-code-header-background: var(--paper);
+  --ygg-code-muted: var(--faded);
+  --ygg-border-radius-small: 0;
+  --ygg-border-radius-medium: 0;
+  --ygg-border-radius-large: 0;
+  --ygg-border-radius-x-large: 0;
+  --ygg-button-border-radius: 0;
+}
+body {
+  margin: 0;
+  --ygg-section-space: var(--ygg-spacing-large);
+}
+/* The charts on a page share the card's leaf. */
+.plate {
+  outline: 1px solid var(--hair);
+  outline-offset: 4px;
+  min-width: 0;
+  text-align: center;
+}
+.plate .yggc {
+  text-align: left;
+}
+.studio-stage {
+  min-width: 0;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ygg-spacing-x-small);
+}
+.mark {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.note {
+  font-style: italic;
+}
+.code-input {
+  --ygg-font-sans: ui-monospace, monospace;
+}

@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --immutable
+      # The library only: the site's types need the sibling ygg-ui checkout.
+      - run: yarn tsc --noEmit
+      - run: yarn playwright install --with-deps chromium
+      # No GPU on this runner, so the WebGPU stories skip with a warning.
+      - run: yarn test
+      - run: yarn build

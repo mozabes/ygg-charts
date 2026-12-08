@@ -1,0 +1,68 @@
+{
+  "name": "@mozabes/ygg-charts",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/charts.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/charts.js"
+    },
+    "./styles": "./dist/charts.css",
+    "./themes/atlas.css": "./dist/themes/atlas.css",
+    "./CHARTS.md": "./CHARTS.md",
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    }
+  },
+  "files": [
+    "dist",
+    "CHARTS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "build": "yarn docs && vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && node scripts/copy-themes.mjs",
+    "typecheck": "tsc --noEmit && tsc -p site/tsconfig.json",
+    "test": "vitest run",
+    "storybook": "storybook dev -p 6007",
+    "build-storybook": "storybook build",
+    "docs": "tsx scripts/build-docs.ts",
+    "site": "yarn docs && vite --config site/vite.config.ts",
+    "build-site": "yarn docs && vite build --config site/vite.config.ts && storybook build -o site/dist/storybook",
+    "preview-site": "vite preview --config site/vite.config.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^10.2.10",
+    "@storybook/addon-docs": "^10.2.10",
+    "@storybook/addon-vitest": "^10.2.10",
+    "@storybook/react-vite": "^10.2.10",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "@vitest/browser-playwright": "^4.0.18",
+    "@webgpu/types": "^0.1.60",
+    "playwright": "^1.58.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "storybook": "^10.2.10",
+    "tsx": "^4.23.12",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0",
+    "vitest": "^4.0.18"
+  },
+  "packageManager": "yarn@4.17.1",
+  "publishConfig": {
+    "access": "public"
+  }
+}

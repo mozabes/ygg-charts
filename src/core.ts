@@ -1,0 +1,28 @@
+/** Everything without React: chart definitions, the DOM host, theming and math. */
+export * from './core/types';
+export * from './core/math';
+export * from './marks/types';
+export * from './marks/geometry';
+export { mountChart, type ChartHandle } from './host/mount';
+export { gpuDevice } from './gpu/surface';
+export { DEFAULT_PAINT } from './gpu/shaders';
+export { shaders, effects } from './shaders';
+export type { TreeNode, Link, GraphNode } from './charts/hierarchy';
+export { lineDef, areaDef, streamDef } from './charts/line';
+export type { LineChartProps, AreaChartProps, SeriesProps } from './charts/line';
+export { barDef, lollipopDef, waterfallDef, histogramDef, sparklineDef } from './charts/bar';
+export type { BarChartProps, LollipopProps, WaterfallProps, HistogramProps, SparklineProps } from './charts/bar';
+export { scatterDef, hexbinDef, contourDef, parallelDef } from './charts/points';
+export type { ScatterProps, HexbinProps, ContourProps, ParallelProps, PlaneProps } from './charts/points';
+export { boxDef, violinDef, beeswarmDef, densityDef } from './charts/distribution';
+export type { DistributionProps } from './charts/distribution';
+export { dumbbellDef, slopeDef, bulletDef } from './charts/compare';
+export type { PairProps, BulletProps } from './charts/compare';
+export { calendarDef, matrixDef, timelineDef, candlestickDef } from './charts/time';
+export type { CalendarHeatmapProps, MatrixProps, TimelineProps, CandlestickProps } from './charts/time';
+export { donutDef, roseDef, ringsDef, gaugeDef, radarDef } from './charts/radial';
+export type { DonutProps, PartsProps, RingsProps, GaugeProps, RadarProps } from './charts/radial';
+export { treemapDef, sunburstDef, sankeyDef, chordDef, forceDef } from './charts/hierarchy';
+export type { TreeProps, FlowProps, GraphProps } from './charts/hierarchy';
+export { surfaceDef, cloudDef } from './charts/space';
+export type { SurfaceProps, PointCloudProps } from './charts/space';

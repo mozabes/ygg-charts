@@ -1,0 +1,48 @@
+name: Site and Storybook (GitHub Pages)
+
+# Run by hand for now. The site uses ygg-ui, so it is checked out and built alongside.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ygg-charts
+      - uses: actions/checkout@v4
+        with:
+          repository: mozabes/ygg-ui
+          path: ygg-ui
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: yarn install --immutable && yarn build
+        working-directory: ygg-ui
+      - run: yarn install --immutable && yarn build-site
+        working-directory: ygg-charts
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ygg-charts/site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

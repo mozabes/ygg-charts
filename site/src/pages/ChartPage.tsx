@@ -1,0 +1,74 @@
+import { Card, Code, Container, Grid, Hero, PrevNext, Section, SimpleTable, Stack, Switch, Text, ToggleGroup } from '@mozabes/ygg-ui';
+import { useState } from 'react';
+import { samples, type Sample } from '../../../src/catalog/samples';
+import { Live, plateNumber } from '../Plate';
+import props from '../props.json';
+
+interface Prop { name: string; type: string; optional: boolean; doc: string }
+
+function PropsTable({ rows, caption }: { rows: Prop[]; caption: string }) {
+  return (
+    <SimpleTable caption={caption} density="compact">
+      <thead>
+        <tr><th>Prop</th><th>Type</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((p) => (
+          <tr key={p.name}>
+            <td><Code>{p.name}</Code>{p.optional ? '' : ' (required)'}</td>
+            <td><Code>{p.type}</Code></td>
+            <td>{p.doc}</td>
+          </tr>
+        ))}
+      </tbody>
+    </SimpleTable>
+  );
+}
+
+export function ChartPage({ sample }: { sample: Sample }) {
+  const [renderer, setRenderer] = useState('auto');
+  const [table, setTable] = useState(false);
+  const [used, setUsed] = useState('');
+  const [selected, setSelected] = useState('');
+  const at = samples.indexOf(sample);
+  const link = (s: Sample | undefined) => (s ? { title: s.name, href: `/charts/${s.id}` } : undefined);
+  return (
+    <>
+      <Hero contained size="compact" eyebrow={`${plateNumber(sample)} · ${sample.family}`} title={sample.name} lede={sample.note} />
+      <Container>
+        <Stack gap="large" padding="medium">
+          <Stack direction="row" gap="large" wrap align="center">
+            <ToggleGroup aria-label="Renderer" value={renderer} onChange={(v) => v && setRenderer(v)} options={[{ value: 'auto', label: 'Auto' }, { value: 'webgpu', label: 'WebGPU' }, { value: 'canvas', label: 'Canvas 2D' }]} />
+            <Switch label="Show data table" checked={table} onChange={(e) => setTable(e.target.checked)} />
+          </Stack>
+          <Card className="plate">
+            <div ref={(node) => {
+              if (!node) return;
+              const read = () => setUsed(node.querySelector<HTMLElement>('.yggc')?.dataset.renderer ?? '');
+              const watch = new MutationObserver(read);
+              watch.observe(node, { subtree: true, attributes: true, attributeFilter: ['data-renderer'] });
+              read();
+              return () => watch.disconnect();
+            }}>
+              <Live sample={sample} renderer={renderer} table={table ? 'visible' : 'hidden'} height={sample.name === 'Sparkline' ? 64 : undefined} onSelect={(_: unknown, hit: { title: string }) => setSelected(hit.title)} />
+            </div>
+          </Card>
+          <Text size="small" tone="muted" aria-live="polite">
+            Drawn with {used === 'webgpu' ? 'WebGPU' : used === 'canvas' ? 'Canvas 2D' : '…'}.{selected ? ` Selected: ${selected}.` : ' Click a mark, or press Enter on it, to select.'}
+          </Text>
+          <Section title="Example" rule>
+            <Code block language="tsx" copyable wrap>{`import { ${sample.name} } from '@mozabes/ygg-charts';\n\n${sample.code}`}</Code>
+          </Section>
+          <Section title="Props" rule>
+            <Grid columns={1} gap="large">
+              <PropsTable caption={`${sample.name} props`} rows={(props.own as Record<string, Prop[]>)[sample.name]} />
+              <PropsTable caption="Props every chart takes" rows={props.common as Prop[]} />
+            </Grid>
+            <Text size="small" tone="muted">Native div props such as className, style, id and ref go to the outer element.</Text>
+          </Section>
+          <PrevNext previous={link(samples[at - 1])} next={link(samples[at + 1])} />
+        </Stack>
+      </Container>
+    </>
+  );
+}
