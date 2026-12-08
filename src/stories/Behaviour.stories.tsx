@@ -250,10 +250,16 @@ export const RecoversFromALostDevice: Story = {
       return;
     }
     const before = root.querySelector('canvas');
+    // The renderer stays named all the way through the swap.
+    const gaps: unknown[] = [];
+    const watch = new MutationObserver(() => root.dataset.renderer ?? gaps.push(root.dataset.renderer));
+    watch.observe(root, { attributes: true, attributeFilter: ['data-renderer'] });
     device.destroy();
     await waitFor(() => expect(root.querySelector('canvas')).not.toBe(before), { timeout: 8000 });
     await drawn(canvasElement);
     // A new device where one can be had, else Canvas 2D: either way, a picture.
     expect(['webgpu', 'canvas']).toContain(root.dataset.renderer);
+    watch.disconnect();
+    expect(gaps).toHaveLength(0);
   },
 };

@@ -128,7 +128,7 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     };
 
     if (wanted === 'canvas') return useCanvas();
-    delete root.dataset.renderer;
+    // `data-renderer` keeps naming the surface in place until its replacement is ready.
     gpuDevice().then(async (device) => {
       if (destroyed || request !== surfaceRequest) return;
       if (!device) return useCanvas();
