@@ -758,7 +758,17 @@ __metadata:
     vue: "npm:^3.5"
   peerDependencies:
     react: ^19.0.0
-    react-dom: ^19.0.0
+    solid-js: ^1.8.0
+    vue: ^3.4.0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    solid-js:
+      optional: true
+    vue:
+      optional: true
+  bin:
+    ygg-charts: bin/ygg-charts.mjs
   languageName: unknown
   linkType: soft
 
