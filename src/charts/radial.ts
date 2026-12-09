@@ -1,6 +1,6 @@
 /** Donut/pie, rose, progress rings, gauge and radar. */
 import { emptyScene } from '../core/frame';
-import { accessor, clamp, formatNumber, niceDomain, num, sum, ticks, unique, type Accessor } from '../core/math';
+import { accessor, clamp, formatNumber, niceDomain, num, sum, ticks, unique, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import { arcBand, arcPoints, bandOutline } from '../marks/geometry';
 import type { Mark } from '../marks/types';
@@ -79,7 +79,7 @@ function buildDonut(props: DonutProps, ctx: BuildContext): Scene {
 
 function buildRose(props: PartsProps, ctx: BuildContext): Scene {
   const rows = parts(props);
-  const max = Math.max(...rows.map((r) => r.v), 0);
+  const max = Math.max(maxOf(rows.map((r) => r.v)), 0);
   if (!max) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const cx = ctx.width / 2;
@@ -219,10 +219,10 @@ function buildRadar(props: RadarProps, ctx: BuildContext): Scene {
   if (axes.length < 3) return emptyScene(`${props.label}. A radar chart needs at least three axes.`);
   const format = props.formatValue ?? formatNumber;
   const values = sets.map((s) => new Map(s.items.map((d, i) => [String(getAxis(d, i)), num(getValue(d, i))])));
-  const max = props.max ?? niceDomain([0, Math.max(...values.flatMap((m) => [...m.values()].map((v) => v ?? 0)))])[1];
+  const max = props.max ?? niceDomain([0, maxOf(values.flatMap((m) => [...m.values()].map((v) => v ?? 0)))])[1];
   const cx = ctx.width / 2;
   const cy = ctx.height / 2;
-  const side = Math.max(...axes.map((a) => ctx.metrics.measure(a)));
+  const side = maxOf(axes.map((a) => ctx.metrics.measure(a)));
   const radius = Math.max(8, Math.min(cx - side - 8, cy - ctx.metrics.fontSize - 10));
   const angle = (i: number) => TOP + (TAU * i) / axes.length;
   const at = (i: number, v: number) => [cx + radius * (v / max) * Math.cos(angle(i)), cy + radius * (v / max) * Math.sin(angle(i))];

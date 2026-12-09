@@ -1,6 +1,6 @@
 /** Bar, lollipop, waterfall, histogram and sparkline. */
 import { axisLine, emptyScene, gridLine, numberAxisX, plotArea, valueDomain, valueFrame, type Plot } from '../core/frame';
-import { accessor, bins, extent, formatNumber, linear, num, sum, ticks, unique, type Accessor } from '../core/math';
+import { accessor, bins, extent, formatNumber, linear, num, sum, ticks, unique, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, groups, seriesColor, seriesLegend, xValues } from './shared';
@@ -28,7 +28,7 @@ function categoryFrame(ctx: BuildContext, names: string[], data: [number, number
   if (!opts.horizontal) {
     const frame = valueFrame(ctx, { y: { data, zero: true, domain: opts.domain, format: opts.format }, top: opts.valueRoom });
     const step = frame.plot.width / names.length;
-    const widest = Math.max(...names.map((n) => ctx.metrics.measure(n))) + 8;
+    const widest = maxOf(names.map((n) => ctx.metrics.measure(n))) + 8;
     const every = Math.max(1, Math.ceil(widest / step));
     const labels: Label[] = [
       ...frame.labels,
@@ -39,7 +39,7 @@ function categoryFrame(ctx: BuildContext, names: string[], data: [number, number
     return { plot: frame.plot, scale: frame.y, step, start: (i: number) => frame.plot.left + step * i, marks: frame.marks, labels, domain: frame.domain };
   }
   const domain = valueDomain({ data, zero: true, domain: opts.domain });
-  const left = Math.min(ctx.width * 0.4, Math.max(...names.map((n) => ctx.metrics.measure(n))) + 10);
+  const left = Math.min(ctx.width * 0.4, maxOf(names.map((n) => ctx.metrics.measure(n))) + 10);
   const plot: Plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 12, right: opts.valueRoom ?? 14 });
   const scale = linear(domain, [plot.left, plot.right]);
   const step = plot.height / names.length;
@@ -81,7 +81,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
     return stacked ? [sum(vs.filter((v) => v > 0)), sum(vs.filter((v) => v < 0))] : vs;
   });
   const data2 = extent([...totals, props.target ?? null])!;
-  const valueRoom = props.values ? (props.horizontal ? Math.max(...totals.map((v) => ctx.metrics.measure(format(v)))) + 12 : ctx.metrics.fontSize + 8) : undefined;
+  const valueRoom = props.values ? (props.horizontal ? maxOf(totals.map((v) => ctx.metrics.measure(format(v)))) + 12 : ctx.metrics.fontSize + 8) : undefined;
   const frame = categoryFrame(ctx, names, data2, { horizontal: props.horizontal, domain: props.yDomain, format, valueRoom });
   const marks: Mark[] = [...frame.marks];
   const labels: Label[] = [...frame.labels];
@@ -268,7 +268,7 @@ function buildHistogram(props: HistogramProps, ctx: BuildContext): Scene {
   const found = bins(values, props.bins, props.domain);
   if (!found.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
-  const frame = valueFrame(ctx, { y: { data: [0, Math.max(...found.map((b) => b.count))], zero: true } });
+  const frame = valueFrame(ctx, { y: { data: [0, maxOf(found.map((b) => b.count))], zero: true } });
   const x = linear([found[0].x0, found[found.length - 1].x1], [frame.plot.left, frame.plot.right]);
   const axis = numberAxisX(frame.plot, x, ctx, format);
   const marks: Mark[] = [...frame.marks];

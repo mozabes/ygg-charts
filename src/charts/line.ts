@@ -1,6 +1,6 @@
 /** Line, area, stacked area and streamgraph. */
 import { emptyScene, valueFrame } from '../core/frame';
-import { accessor, extent, formatNumber, num, quantile, sum, unique, type Accessor } from '../core/math';
+import { accessor, extent, formatNumber, num, quantile, sum, unique, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, groups, seriesColor, seriesLegend, xScale, xValues } from './shared';
@@ -105,7 +105,7 @@ function buildLine(props: LineChartProps, ctx: BuildContext): Scene {
   if (!found || !positions.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const names = sets.map((s) => s.name);
-  const endRoom = props.endLabels && sets.length > 1 ? Math.max(...names.map((n) => ctx.metrics.measure(n))) + 12 : 8;
+  const endRoom = props.endLabels && sets.length > 1 ? maxOf(names.map((n) => ctx.metrics.measure(n))) + 12 : 8;
   const frame = valueFrame(ctx, { y: { data: found, domain: props.yDomain, format }, right: endRoom });
   const axis = xScale(x, positions, frame.plot, ctx);
   const marks: Mark[] = [...frame.marks, ...axis.marks];
@@ -159,11 +159,17 @@ function buildLine(props: LineChartProps, ctx: BuildContext): Scene {
   }
 
   const title = (at: number) => x.format(at);
+  // First value at each position, looked up once per readout: a scan per position is quadratic.
+  const valueAt = sets.map((s) => {
+    const m = new Map<number, number | null>();
+    for (const p of s.points) if (!m.has(p.at)) m.set(p.at, p.v);
+    return m;
+  });
   return {
     marks,
     labels,
     hits: readouts(sets, positions, axis.scale, (i, at) => {
-      const v = sets[i].points.find((p) => p.at === at)?.v;
+      const v = valueAt[i].get(at);
       return v == null ? null : frame.y(v);
     }, title, format),
     legend: seriesLegend(names, 'line'),
@@ -210,10 +216,11 @@ function buildArea(props: AreaChartProps, ctx: BuildContext): Scene {
   });
 
   const title = (at: number) => x.format(at);
+  const indexOf = new Map(positions.map((at, k) => [at, k]));
   return {
     marks,
     labels,
-    hits: readouts(sets, positions, axis.scale, (i, at) => frame.y(layers[i][positions.indexOf(at)][1]), title, format),
+    hits: readouts(sets, positions, axis.scale, (i, at) => frame.y(layers[i][indexOf.get(at)!][1]), title, format),
     legend: seriesLegend(sets.map((s) => s.name)),
     table: table(props, sets, positions, title, format),
     summary: describe(props.label, positions.length, 'point', sets.length > 1 ? ` across ${sets.length} series` : ''),

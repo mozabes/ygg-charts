@@ -199,3 +199,17 @@ export const linspace = (a: number, b: number, n: number) => range(n).map((i) =>
 export function unique<T>(values: T[]): T[] {
   return [...new Set(values)];
 }
+
+/** Largest value, or -Infinity for none. `Math.max(...values)` overflows the stack on big arrays. */
+export function maxOf(values: Iterable<number>): number {
+  let m = -Infinity;
+  for (const v of values) if (v > m) m = v;
+  return m;
+}
+
+/** Smallest value, or Infinity for none. */
+export function minOf(values: Iterable<number>): number {
+  let m = Infinity;
+  for (const v of values) if (v < m) m = v;
+  return m;
+}

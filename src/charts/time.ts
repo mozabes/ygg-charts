@@ -1,6 +1,6 @@
 /** Calendar heatmap, matrix heatmap, timeline and candlestick. */
 import { emptyScene, gridLine, plotArea, valueFrame } from '../core/frame';
-import { accessor, clamp, dateString, dayNumber, extent, formatDate, formatNumber, isDate, linear, MONTHS, niceDomain, num, quantile, unique, weekday, WEEKDAYS, type Accessor } from '../core/math';
+import { accessor, clamp, dateString, dayNumber, extent, formatDate, formatNumber, isDate, linear, MONTHS, niceDomain, num, quantile, unique, weekday, WEEKDAYS, type Accessor, maxOf, minOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, groups, seriesColor, seriesLegend, xScale, xValues } from './shared';
@@ -26,7 +26,7 @@ export interface CalendarHeatmapProps<T = any> extends CommonProps {
 const calendarRange = (props: CalendarHeatmapProps) => {
   const get = accessor(props.date, 'date');
   const days = (props.data ?? []).map((d, i) => get(d, i)).filter(isDate).map(dayNumber);
-  const end = props.end ? dayNumber(props.end) : days.length ? Math.max(...days) : null;
+  const end = props.end ? dayNumber(props.end) : days.length ? maxOf(days) : null;
   const start = props.start ? dayNumber(props.start) : end === null ? null : end - 364;
   return start === null || end === null || end < start ? null : { start, end };
 };
@@ -142,7 +142,7 @@ function buildMatrix(props: MatrixProps, ctx: BuildContext): Scene {
   const found = extent([...cells.values()].map((c) => c.v));
   if (!found) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
-  const left = Math.min(ctx.width * 0.35, Math.max(...ys.map((n) => ctx.metrics.measure(n))) + 10);
+  const left = Math.min(ctx.width * 0.35, maxOf(ys.map((n) => ctx.metrics.measure(n))) + 10);
   const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 10, right: 2, top: 2 });
   const w = plot.width / xs.length;
   const h = plot.height / ys.length;
@@ -152,7 +152,7 @@ function buildMatrix(props: MatrixProps, ctx: BuildContext): Scene {
   const marks: Mark[] = [];
   const labels: Label[] = [];
   const hits: Hit[] = [];
-  const every = Math.max(1, Math.ceil((Math.max(...xs.map((n) => ctx.metrics.measure(n))) + 6) / w));
+  const every = Math.max(1, Math.ceil((maxOf(xs.map((n) => ctx.metrics.measure(n))) + 6) / w));
   xs.forEach((name, i) => {
     if (i % every === 0) labels.push({ x: plot.left + w * (i + 0.5), y: plot.bottom + 5, text: name, anchor: 'middle', baseline: 'top' });
   });
@@ -210,7 +210,7 @@ function buildTimeline(props: TimelineProps, ctx: BuildContext): Scene {
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const lanes = unique(rows.map((r) => r.name));
   const series = unique(rows.map((r) => r.series));
-  const left = Math.min(ctx.width * 0.35, Math.max(...lanes.map((n) => ctx.metrics.measure(n))) + 12);
+  const left = Math.min(ctx.width * 0.35, maxOf(lanes.map((n) => ctx.metrics.measure(n))) + 12);
   const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 12 });
   const marker = props.marker === undefined ? null : x.at(props.marker);
   const positions = rows.flatMap((r) => [r.a, r.b]).concat(marker === null ? [] : [marker]);
@@ -272,7 +272,7 @@ function buildCandlestick(props: CandlestickProps, ctx: BuildContext): Scene {
   const frame = valueFrame(ctx, { y: { data: found, domain: props.yDomain ?? niceDomain(found), format } });
   const first = rows[0].at;
   const last = rows[rows.length - 1].at;
-  const spacing = Math.min(...rows.slice(1).map((r, i) => r.at - rows[i].at).filter((d) => d > 0), Math.max(1, last - first));
+  const spacing = Math.min(minOf(rows.slice(1).map((r, i) => r.at - rows[i].at).filter((d) => d > 0)), Math.max(1, last - first));
   const axis = xScale(x, rows.map((r) => r.at), frame.plot, ctx, [first - spacing / 2, last + spacing / 2]);
   const w = Math.max(1, Math.min(18, Math.abs(axis.scale(first + spacing) - axis.scale(first)) * 0.65));
   const marks: Mark[] = [...frame.marks, ...axis.marks];

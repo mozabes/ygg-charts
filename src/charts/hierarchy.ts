@@ -1,6 +1,6 @@
 /** Treemap, sunburst, Sankey, chord and force graph. */
 import { emptyScene } from '../core/frame';
-import { formatNumber, sum, unique } from '../core/math';
+import { formatNumber, sum, unique, maxOf, minOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import { arcBand, arcPoints, bandOutline, cubic } from '../marks/geometry';
 import type { Mark } from '../marks/types';
@@ -48,7 +48,7 @@ export function squarify(values: number[], [x, y, w, h]: Box): Box[] {
     const side = Math.max(1e-6, Math.min(w, h));
     const worst = (row: number[]) => {
       const s = sum(row);
-      return Math.max((side * side * Math.max(...row)) / (s * s), (s * s) / (side * side * Math.min(...row)));
+      return Math.max((side * side * maxOf(row)) / (s * s), (s * s) / (side * side * minOf(row)));
     };
     const row = [areas[i++]];
     while (i < areas.length && worst([...row, areas[i]]) <= worst(row)) row.push(areas[i++]);
@@ -115,7 +115,7 @@ function buildSunburst(props: TreeProps, ctx: BuildContext): Scene {
   const format = props.formatValue ?? formatNumber;
   const total = sum(top.map((n) => n.value));
   const depthOf = (n: Sized): number => 1 + Math.max(0, ...n.children.map(depthOf));
-  const depth = Math.max(...top.map(depthOf));
+  const depth = maxOf(top.map(depthOf));
   const cx = ctx.width / 2;
   const cy = ctx.height / 2;
   const radius = Math.max(8, Math.min(cx, cy) - 3);
@@ -186,7 +186,7 @@ function buildSankey(props: FlowProps, ctx: BuildContext): Scene {
     }
     if (!moved) break;
   }
-  const columns = Math.max(...column.values()) + 1;
+  const columns = maxOf(column.values()) + 1;
   const nodes = new Map(
     names.map((name, i) => {
       const out = sum(links.filter((l) => l.source === name).map((l) => l.value));
@@ -195,8 +195,8 @@ function buildSankey(props: FlowProps, ctx: BuildContext): Scene {
     }),
   );
   const byColumn = Array.from({ length: columns }, (_, c) => [...nodes.values()].filter((n) => n.column === c));
-  const pad = Math.min(14, ctx.height / (Math.max(...byColumn.map((c) => c.length)) * 3));
-  const scale = Math.min(...byColumn.filter((c) => c.length).map((c) => (ctx.height - pad * (c.length - 1)) / sum(c.map((n) => n.value))));
+  const pad = Math.min(14, ctx.height / (maxOf(byColumn.map((c) => c.length)) * 3));
+  const scale = minOf(byColumn.filter((c) => c.length).map((c) => (ctx.height - pad * (c.length - 1)) / sum(c.map((n) => n.value))));
   const middle = new Map<string, number>();
   byColumn.forEach((list, c) => {
     // Order by where the incoming flows come from, which untangles most crossings.
@@ -259,7 +259,7 @@ function buildChord(props: FlowProps, ctx: BuildContext): Scene {
   const unit = (TAU - gap * names.length) / all;
   const cx = ctx.width / 2;
   const cy = ctx.height / 2;
-  const radius = Math.max(16, Math.min(cx - Math.max(...names.map((n) => ctx.metrics.measure(n))) - 8, cy - ctx.metrics.fontSize - 10));
+  const radius = Math.max(16, Math.min(cx - maxOf(names.map((n) => ctx.metrics.measure(n))) - 8, cy - ctx.metrics.fontSize - 10));
   const inner = radius - 10;
   const marks: Mark[] = [];
   const labels: Label[] = [];
@@ -380,8 +380,8 @@ function buildForce(props: GraphProps, ctx: BuildContext): Scene {
   const ys = pos.map((p) => p[1]);
   const pad = 24;
   const fit = (v: number, all: number[], size: number) => {
-    const lo = Math.min(...all);
-    const hi = Math.max(...all);
+    const lo = minOf(all);
+    const hi = maxOf(all);
     return hi === lo ? size / 2 : pad + ((v - lo) / (hi - lo)) * (size - pad * 2);
   };
   const at = pos.map(([x, y]) => [fit(x, xs, ctx.width), fit(y, ys, ctx.height)]);

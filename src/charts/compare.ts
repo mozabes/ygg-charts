@@ -1,6 +1,6 @@
 /** Dumbbell, slope and bullet. */
 import { axisLine, emptyScene, gridLine, plotArea } from '../core/frame';
-import { accessor, extent, formatNumber, linear, niceDomain, num, ticks, type Accessor } from '../core/math';
+import { accessor, extent, formatNumber, linear, niceDomain, num, ticks, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, seriesColor } from './shared';
@@ -43,7 +43,7 @@ function buildDumbbell(props: PairProps, ctx: BuildContext): Scene {
   const rows = pairs(props);
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
-  const left = Math.min(ctx.width * 0.4, Math.max(...rows.map((r) => ctx.metrics.measure(r.name))) + 12);
+  const left = Math.min(ctx.width * 0.4, maxOf(rows.map((r) => ctx.metrics.measure(r.name))) + 12);
   const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 12, right: 14 });
   const x = linear(niceDomain(extent(rows.flatMap((r) => [r.a, r.b]))!), [plot.left + 6, plot.right]);
   const step = plot.height / rows.length;
@@ -90,7 +90,7 @@ function buildSlope(props: PairProps, ctx: BuildContext): Scene {
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const texts = rows.map((r) => ({ a: `${r.name} ${format(r.a)}`, b: `${format(r.b)} ${r.name}` }));
-  const side = Math.min(ctx.width * 0.32, Math.max(...texts.map((t) => ctx.metrics.measure(t.a))) + 14);
+  const side = Math.min(ctx.width * 0.32, maxOf(texts.map((t) => ctx.metrics.measure(t.a))) + 14);
   const plot = plotArea(ctx, { left: side, right: side, top: ctx.metrics.fontSize + 14, bottom: 8 });
   const found = extent(rows.flatMap((r) => [r.a, r.b]))!;
   const y = linear(found, [plot.bottom, plot.top]);
@@ -131,7 +131,7 @@ function buildBullet(props: BulletProps, ctx: BuildContext): Scene {
   const rows = (props.data ?? []) as BulletRow[];
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
-  const left = Math.min(ctx.width * 0.35, Math.max(...rows.map((r) => ctx.metrics.measure(r.label))) + 12);
+  const left = Math.min(ctx.width * 0.35, maxOf(rows.map((r) => ctx.metrics.measure(r.label))) + 12);
   const step = ctx.height / rows.length;
   const marks: Mark[] = [];
   const labels: Label[] = [];

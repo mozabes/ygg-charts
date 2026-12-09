@@ -1,6 +1,6 @@
 /** Density, box plot, violin and beeswarm. */
 import { bandAxisX, emptyScene, numberAxisX, plotArea, valueFrame } from '../core/frame';
-import { accessor, density, extent, formatNumber, linear, linspace, niceDomain, num, quantile, type Accessor } from '../core/math';
+import { accessor, density, extent, formatNumber, linear, linspace, niceDomain, num, quantile, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, groups, seriesColor, seriesLegend } from './shared';
@@ -101,7 +101,7 @@ function buildViolin(props: DistributionProps, ctx: BuildContext): Scene {
   const marks: Mark[] = [...frame.marks];
   const at = linspace(frame.domain[0], frame.domain[1], 60);
   const curves = list.map((s) => density(s.values, at));
-  const peak = Math.max(...curves.flat(), 1e-12);
+  const peak = Math.max(maxOf(curves.flat()), 1e-12);
   const hits: Hit[] = list.map((s, i) => {
     const cx = axis.center(i);
     const half = (axis.step * 0.42) / peak;
@@ -165,7 +165,7 @@ function buildDensity(props: DistributionProps, ctx: BuildContext): Scene {
   const curves = list.map((s) => density(s.values, at));
   const plot = plotArea(ctx, { bottom: ctx.metrics.fontSize + 12 });
   const x = linear(domain, [plot.left, plot.right]);
-  const y = linear([0, Math.max(...curves.flat()) * 1.05 || 1], [plot.bottom, plot.top]);
+  const y = linear([0, maxOf(curves.flat()) * 1.05 || 1], [plot.bottom, plot.top]);
   const marks: Mark[] = [];
   curves.forEach((curve, i) => {
     const top = at.flatMap((v, k) => [x(v), y(curve[k])]);

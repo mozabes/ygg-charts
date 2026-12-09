@@ -1,4 +1,4 @@
-import { dateString, dateTicks, dayNumber, extent, formatDate, formatNumber, isDate, linear, num, ticks, unique } from '../core/math';
+import { dateString, dateTicks, dayNumber, extent, formatDate, formatNumber, isDate, linear, num, ticks, unique, maxOf } from '../core/math';
 import { axisLine, type Plot } from '../core/frame';
 import type { BuildContext, Label, LegendItem } from '../core/types';
 import type { Mark } from '../marks/types';
@@ -50,7 +50,7 @@ export function xScale(x: XValues, positions: number[], plot: Plot, ctx: BuildCo
   if (x.kind === 'date') wanted = dateTicks(found, room).map((t) => ({ at: t.day, label: t.label }));
   else if (x.kind === 'number') wanted = ticks(found, room).map((v) => ({ at: v, label: x.format(v) }));
   else {
-    const widest = Math.max(...x.names.map((_, i) => ctx.metrics.measure(x.format(i))), 0) + 10;
+    const widest = Math.max(maxOf(x.names.map((_, i) => ctx.metrics.measure(x.format(i)))), 0) + 10;
     const step = (plot.right - plot.left) / Math.max(1, x.names.length);
     const every = Math.max(1, Math.ceil(widest / step));
     wanted = x.names.map((_, i) => ({ at: i, label: x.format(i) })).filter((_, i) => i % every === 0);

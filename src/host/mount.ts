@@ -412,8 +412,23 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
   });
   resize.observe(plot);
 
+  // Class and style changes above the chart are frequent (scroll locks, hover states, head tags
+  // added by routers or dev servers) and almost never touch the theme. Re-read it once per frame
+  // and rebuild only when a colour or size the chart uses actually changed.
+  let themeCheck = 0;
   const themeChange = new MutationObserver((records) => {
-    if (records.some((r) => !root.contains(r.target))) refresh();
+    if (themeCheck || !records.some((r) => !root.contains(r.target))) return;
+    themeCheck = requestAnimationFrame(() => {
+      themeCheck = 0;
+      if (destroyed) return;
+      const next = readTheme(root);
+      if (next.signature !== theme.signature) {
+        theme = next;
+        tableSignature = '';
+        marks = [];
+        render(false);
+      }
+    });
   });
   for (let node: HTMLElement | null = container; node; node = node.parentElement) {
     themeChange.observe(node, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
@@ -443,6 +458,7 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
       destroyed = true;
       cancelAnimationFrame(frame);
       cancelAnimationFrame(pending);
+      cancelAnimationFrame(themeCheck);
       resize.disconnect();
       themeChange.disconnect();
       onScreen.disconnect();

@@ -1,6 +1,6 @@
 /** Scatter/bubble, hexbin, contour and parallel coordinates. */
 import { axisLine, emptyScene, plotArea, valueFrame } from '../core/frame';
-import { accessor, extent, formatNumber, linear, niceDomain, num, range, sum, ticks, type Accessor } from '../core/math';
+import { accessor, extent, formatNumber, linear, niceDomain, num, range, sum, ticks, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark, PointSymbol } from '../marks/types';
 import { describe, groups, seriesColor, seriesLegend, xScale, xValues } from './shared';
@@ -47,7 +47,7 @@ function buildScatter(props: ScatterProps, ctx: BuildContext): Scene {
   const domain = props.xDomain ?? (x.kind === 'number' ? niceDomain(xExtent) : xExtent);
   const axis = xScale(x, points.map((p) => p.at), frame.plot, ctx, domain);
   const marks: Mark[] = [...frame.marks, ...axis.marks];
-  const maxSize = getSize ? Math.max(...points.map((p) => p.size), 1e-9) : 1;
+  const maxSize = getSize ? Math.max(maxOf(points.map((p) => p.size)), 1e-9) : 1;
   const maxRadius = props.maxRadius ?? 18;
   const dense = points.length > 400;
   const base = dense ? Math.max(1.5, ctx.metrics.pointSize * 0.6) : ctx.metrics.pointSize;
@@ -162,7 +162,7 @@ function buildHexbin(props: HexbinProps, ctx: BuildContext): Scene {
     else cells.set(key, { cx: frame.plot.left + i * dx + (j & 1 ? dx / 2 : 0), cy: frame.plot.top + j * dy, count: 1 });
   }
   const list = [...cells.values()].sort((a, b) => a.cx - b.cx || a.cy - b.cy);
-  const max = Math.max(...list.map((c) => c.count));
+  const max = maxOf(list.map((c) => c.count));
   const marks: Mark[] = [...frame.marks, ...p.axis.marks];
   const hits: Hit[] = list.map((c) => {
     const outline = range(6).flatMap((k) => {
@@ -208,7 +208,7 @@ function buildContour(props: ContourProps, ctx: BuildContext): Scene {
       }
     }
   }
-  const max = Math.max(...grid.map((r) => Math.max(...r)));
+  const max = maxOf(grid.map((r) => maxOf(r)));
   const count = props.levels ?? 6;
   const marks: Mark[] = [...frame.marks];
   const lines: Mark[] = [];

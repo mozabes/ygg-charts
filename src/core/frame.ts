@@ -1,6 +1,6 @@
 /** Axes, grid and plot area for charts with x and y. */
 import type { Mark } from '../marks/types';
-import { formatNumber, linear, niceDomain, ticks, type Linear } from './math';
+import { formatNumber, linear, niceDomain, ticks, type Linear, maxOf } from './math';
 import type { BuildContext, Label, Scene, TableData } from './types';
 
 export interface Plot {
@@ -52,7 +52,7 @@ export function valueFrame(ctx: BuildContext, options: XYOptions) {
   const format = options.y.format ?? formatNumber;
   const count = Math.max(2, Math.floor(ctx.height / 48));
   const values = ticks(domain, count);
-  const left = Math.ceil(Math.max(...values.map((v) => ctx.metrics.measure(format(v))), 0)) + 10;
+  const left = Math.ceil(Math.max(maxOf(values.map((v) => ctx.metrics.measure(format(v)))), 0)) + 10;
   const plot = plotArea(ctx, { left, bottom: options.bottom ?? ctx.metrics.fontSize + 12, right: options.right, top: options.top });
   const y = linear(domain, [plot.bottom, plot.top]);
   const marks: Mark[] = [];
@@ -81,7 +81,7 @@ export function numberAxisX(plot: Plot, x: Linear, ctx: BuildContext, format = f
 /** Evenly spaced bands; labels are thinned so they never run into each other. */
 export function bandAxisX(plot: Plot, names: string[], ctx: BuildContext) {
   const step = plot.width / Math.max(1, names.length);
-  const widest = Math.max(...names.map((n) => ctx.metrics.measure(n)), 0) + 8;
+  const widest = Math.max(maxOf(names.map((n) => ctx.metrics.measure(n))), 0) + 8;
   const every = Math.max(1, Math.ceil(widest / Math.max(step, 1)));
   const labels: Label[] = names.flatMap((text, i) =>
     i % every === 0

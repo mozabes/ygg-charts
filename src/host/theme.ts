@@ -16,6 +16,8 @@ export interface Theme {
   metrics: Metrics;
   surface: RGBA;
   ink: RGBA;
+  /** Every resolved colour, pattern and size the theme hands out, so callers can tell whether it changed. */
+  signature: string;
 }
 
 const mix = (a: RGBA, b: RGBA, t: number): RGBA => [0, 1, 2, 3].map((i) => a[i] + (b[i] - a[i]) * t) as RGBA;
@@ -163,7 +165,20 @@ export function readTheme(element: HTMLElement): Theme {
     },
     surface,
     ink,
+    signature: '',
   };
+  theme.signature = JSON.stringify([
+    surface,
+    ink,
+    ['muted', 'grid', 'accent', 'positive', 'negative', 'ramp:0', 'ramp:1', 'div:0', 'div:0.5', 'div:1'].map(color),
+    palette.map((_, i) => color(`series-${i}`)),
+    palette.map((_, i) => patternFor(i)),
+    family,
+    fontSize,
+    theme.metrics.lineWidth,
+    theme.metrics.radius,
+    theme.metrics.pointSize,
+  ]);
   // Resolve the roles now, while the probe is attached; later lookups reattach it.
   const lazy = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
     const attached = probe.isConnected;

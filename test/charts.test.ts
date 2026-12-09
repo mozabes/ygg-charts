@@ -4,6 +4,7 @@ import type { BuildContext, Scene } from '../src/core/types';
 import { pack } from '../src/gpu/pack';
 import type { Mark, ResolvedMark } from '../src/marks/types';
 import * as core from '../src';
+import { charts } from '../src/registry';
 
 const context = (width: number, height: number): BuildContext => ({
   width,
@@ -64,5 +65,34 @@ describe('every chart', () => {
       finite(build(s, props));
       finite(build(s, s.props, 60));
     });
+  });
+});
+
+describe('large data', () => {
+  // Builders must stay near linear: a scan per point turns 100k points into seconds.
+  const n = 100_000;
+  const data = Array.from({ length: n }, (_, i) => ({ x: i, y: Math.sin(i / 500) * 50 + (i % 7), s: (i * 7919) % 1000, g: `g${i % 3}` }));
+  const cases: [string, Record<string, unknown>][] = [
+    ['LineChart', {}],
+    ['AreaChart', { series: 'g' }],
+    ['ScatterChart', { size: 's' }],
+    ['Histogram', { value: 'y' }],
+    ['DensityPlot', { value: 'y' }],
+  ];
+  it.each(cases)('%s builds 100k points without overflowing or stalling', (chart, extra) => {
+    const def = charts[chart as keyof typeof charts] as unknown as { build: (p: unknown, c: BuildContext) => Scene };
+    const start = performance.now();
+    const scene = def.build({ label: 'big', data, ...extra }, context(800, 300));
+    const elapsed = performance.now() - start;
+    expect(scene.marks.length).toBeGreaterThan(0);
+    expect(elapsed).toBeLessThan(3000);
+  });
+
+  it('packs 100k points into typed arrays quickly', () => {
+    const marks: ResolvedMark[] = data.map((d) => ({ type: 'point', x: d.x / 100, y: d.y, r: 2, fillRGBA: [1, 0, 0, 1], patternId: 0 }));
+    const start = performance.now();
+    const packed = pack(marks);
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(packed.shapes.length).toBe(n * 24);
   });
 });
