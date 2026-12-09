@@ -1,7 +1,9 @@
 name: Site and Storybook (GitHub Pages)
 
-# Run by hand for now. The site uses ygg-ui, so it is checked out and built alongside.
+# The site uses ygg-ui, so it is checked out and built alongside.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
