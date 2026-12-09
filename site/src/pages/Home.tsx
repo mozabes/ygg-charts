@@ -13,7 +13,7 @@ export function Home() {
         align="center"
         size="display"
         title="ygg-charts"
-        lede={`${samples.length} charts, drawn with WebGPU, for React, Vue, Solid, Svelte or no framework at all. No dependencies.`}
+        lede={`${samples.length} charts, drawn with WebGPU or Canvas, for React, Vue, Solid, Svelte or no framework at all. No dependencies.`}
         actions={
           <>
             <Button variant="primary" href="/charts">See the charts</Button>
