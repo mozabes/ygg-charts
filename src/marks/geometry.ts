@@ -121,3 +121,48 @@ export function stripTriangles(top: number[], bottom: number[]): number[] {
   }
   return out;
 }
+
+/**
+ * Thin a polyline whose x only increases to at most four points per pixel column: the first, lowest,
+ * highest and last point in each. With columns a device pixel wide this is the same picture as the full
+ * line (the M4 method), so a 300k-point series costs what its width does. A line with no more than four
+ * points per column, or whose x goes backwards, comes back unchanged.
+ */
+export function thinPolyline(points: number[], column = 1): number[] {
+  const n = points.length / 2;
+  const span = n ? points[points.length - 2] - points[0] : 0;
+  if (n <= 4 * (Math.floor(span / column) + 1)) return points;
+  for (let i = 2; i < points.length; i += 2) if (points[i] < points[i - 2]) return points;
+  const out: number[] = [];
+  let current = Math.floor(points[0] / column);
+  let first = 0;
+  let low = 0;
+  let high = 0;
+  let last = 0;
+  const flush = () => {
+    // In x order, without repeats: first, then min and max in the order they occur, then last.
+    const picks = [first, low < high ? low : high, low < high ? high : low, last];
+    let previous = -1;
+    for (const k of picks) {
+      if (k === previous) continue;
+      out.push(points[k * 2], points[k * 2 + 1]);
+      previous = k;
+    }
+  };
+  for (let k = 0; k < n; k++) {
+    const x = points[k * 2];
+    const y = points[k * 2 + 1];
+    const c = Math.floor(x / column);
+    if (c !== current) {
+      flush();
+      current = c;
+      first = low = high = last = k;
+      continue;
+    }
+    if (y < points[low * 2 + 1]) low = k;
+    if (y > points[high * 2 + 1]) high = k;
+    last = k;
+  }
+  flush();
+  return out;
+}

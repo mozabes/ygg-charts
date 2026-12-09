@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { forceLayout, squarify } from '../src/charts/hierarchy';
 import { bins, dateString, dayNumber, density, linear, niceDomain, quantile, ticks, weekday } from '../src/core/math';
 import { pack, SHAPE_FLOATS, VERTEX_FLOATS } from '../src/gpu/pack';
-import { arcBand, pointInPolygon, triangulate } from '../src/marks/geometry';
+import { arcBand, pointInPolygon, thinPolyline, triangulate } from '../src/marks/geometry';
 import { lineDef, calendarDef, barDef } from '../src';
 
 const ctx = { width: 600, height: 200, view: { yaw: 0, pitch: 0 }, metrics: { lineWidth: 2, radius: 3, pointSize: 3, fontSize: 11, measure: (t: string) => t.length * 6 } };
@@ -108,5 +108,26 @@ describe('chart behaviour', () => {
     const scene = calendarDef.build({ label: 't', data: [{ date: '2025-01-05', value: 3 }], start: '2025-01-01', end: '2025-01-31', weekStart: 0 } as never, ctx);
     expect(scene.hits).toHaveLength(31);
     expect(scene.table.rows).toEqual([['2025-01-05', '3']]);
+  });
+});
+
+describe('thinPolyline', () => {
+  const line = (n: number) => Array.from({ length: n }, (_, i) => [(i / n) * 800, Math.sin(i / 37) * 100 + (i % 13)]).flat();
+  it('keeps at most four points per pixel column, with every column extreme', () => {
+    const points = line(200_000);
+    const thin = thinPolyline(points);
+    expect(thin.length / 2).toBeLessThanOrEqual(4 * 801);
+    for (let c = 0; c < 800; c += 97) {
+      const ys = (p: number[]) => p.filter((_, i) => i % 2 === 1 && Math.floor(p[i - 1]) === c);
+      expect(Math.min(...ys(thin))).toBe(Math.min(...ys(points)));
+      expect(Math.max(...ys(thin))).toBe(Math.max(...ys(points)));
+    }
+    for (let i = 2; i < thin.length; i += 2) expect(thin[i]).toBeGreaterThanOrEqual(thin[i - 2]);
+  });
+  it('leaves short lines and lines that turn back alone', () => {
+    const short = line(500);
+    expect(thinPolyline(short)).toBe(short);
+    const back = [...line(10_000), 0, 0];
+    expect(thinPolyline(back)).toBe(back);
   });
 });

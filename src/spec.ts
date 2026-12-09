@@ -50,7 +50,7 @@ export function checkSpec(spec: ChartSpec, { width = 640 }: { width?: number } =
       metrics: { lineWidth: 2, radius: 3, pointSize: 3.5, fontSize: 11, measure: (text) => text.length * 6 },
     });
     report.summary = scene.summary;
-    report.table = scene.table;
+    report.table = { columns: scene.table.columns, rows: scene.table.rows };
     if (scene.empty || !scene.marks.length) report.warnings.push('The chart would be empty. Check that `data` has rows and that the accessor props name keys that exist in them.');
   } catch (error) {
     report.errors.push(error instanceof Error ? error.message : String(error));

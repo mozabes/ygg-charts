@@ -67,6 +67,17 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 shaders don't. `@mozabes/ygg-charts/themes/paper.css` is a ready theme
 (`class="yggc-theme-paper"`, add `yggc-theme-paper-dark` for night).
 
+## Large data
+
+Builders stay near linear in the number of points. A LineChart thins each line to at most four points
+per half pixel of width (first, lowest, highest and last: the same picture), formats readouts and table rows
+only when they are shown, and the pointer finds the nearest point by binary search or a grid rather than a
+scan. In Node, building a 300k-point LineChart takes about 0.5 s, and packing its marks for the GPU a few
+milliseconds. Scatter-type charts still draw one mark per point. Above 4,000 marks a data change doesn't
+animate, and the data table lists the first 500 rows.
+
+`thinPolyline` and `lazyTable` are exported for charts of your own.
+
 ## Accessibility
 
 `label` is required. Each chart also has a summary sentence, a data table (`table="hidden"`,

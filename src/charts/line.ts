@@ -1,7 +1,8 @@
 /** Line, area, stacked area and streamgraph. */
 import { emptyScene, valueFrame } from '../core/frame';
 import { accessor, extent, formatNumber, num, quantile, sum, unique, type Accessor, maxOf } from '../core/math';
-import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
+import { lazyTable, type BuildContext, type ChartDef, type CommonProps, type Hit, type Label, type Scene } from '../core/types';
+import { thinPolyline } from '../marks/geometry';
 import type { Mark } from '../marks/types';
 import { describe, groups, seriesColor, seriesLegend, xScale, xValues } from './shared';
 
@@ -60,42 +61,82 @@ function prepare<T>(props: SeriesProps<T>) {
   return { x, sets, positions };
 }
 
+type Sets = ReturnType<typeof prepare>['sets'];
+
+/** What every readout of one chart shares. */
+interface ReadoutSource {
+  sets: Sets;
+  byAt: Map<number, Point>[];
+  title: (at: number) => string;
+  format: (v: number) => string;
+}
+
+/**
+ * The readout at one x position. Title, rows and datum are built when read, which is only for the hit being
+ * shown: a 300k-point series would otherwise format 600k strings nobody sees. A class, because objects
+ * with getters of their own are slow to create.
+ */
+class SeriesHit implements Hit {
+  constructor(
+    public x: number,
+    public y: number,
+    private at: number,
+    private source: ReadoutSource,
+  ) {}
+  private present() {
+    const { sets, byAt } = this.source;
+    return sets.flatMap((s, i) => {
+      const point = byAt[i].get(this.at);
+      return point && point.v !== null ? [{ s, point }] : [];
+    });
+  }
+  get title() {
+    return this.source.title(this.at);
+  }
+  get rows() {
+    return this.present().map((e) => ({ label: e.s.name || 'Value', value: this.source.format(e.point.v!), color: seriesColor(e.s.index) }));
+  }
+  get datum() {
+    const list = this.present();
+    return list.length === 1 ? list[0].point.datum : list.map((e) => e.point.datum);
+  }
+}
+
 function readouts(
-  sets: ReturnType<typeof prepare>['sets'],
+  sets: Sets,
   positions: number[],
   px: (at: number) => number,
   py: (setIndex: number, at: number) => number | null,
   title: (at: number) => string,
   format: (v: number) => string,
 ): Hit[] {
-  const byAt = sets.map((s) => new Map(s.points.map((p) => [p.at, p])));
-  return positions.flatMap((at) => {
-    const present = sets
-      .map((s, i) => ({ s, i, point: byAt[i].get(at) }))
-      .filter((e) => e.point && e.point.v !== null);
-    if (!present.length) return [];
-    return [
-      {
-        x: px(at),
-        y: py(present[0].i, at) ?? 0,
-        title: title(at),
-        rows: present.map((e) => ({
-          label: e.s.name || 'Value',
-          value: format(e.point!.v!),
-          color: seriesColor(e.s.index),
-        })),
-        datum: present.length === 1 ? present[0].point!.datum : present.map((e) => e.point!.datum),
-      },
-    ];
+  const byAt = sets.map((s) => {
+    const m = new Map<number, Point>();
+    for (const p of s.points) m.set(p.at, p);
+    return m;
   });
+  const source: ReadoutSource = { sets, byAt, title, format };
+  const hits: Hit[] = [];
+  for (const at of positions) {
+    let first = -1;
+    for (let i = 0; i < sets.length; i++) {
+      const p = byAt[i].get(at);
+      if (p && p.v !== null) {
+        first = i;
+        break;
+      }
+    }
+    if (first >= 0) hits.push(new SeriesHit(px(at), py(first, at) ?? 0, at, source));
+  }
+  return hits;
 }
 
 function table(props: SeriesProps, sets: ReturnType<typeof prepare>['sets'], positions: number[], title: (at: number) => string, format: (v: number) => string) {
   const byAt = sets.map((s) => new Map(s.points.map((p) => [p.at, p.v])));
-  return {
-    columns: [typeof props.x === 'string' ? props.x : 'x', ...sets.map((s) => s.name || 'Value')],
-    rows: positions.map((at) => [title(at), ...byAt.map((m) => (m.get(at) == null ? '—' : format(m.get(at)!)))]),
-  };
+  return lazyTable([typeof props.x === 'string' ? props.x : 'x', ...sets.map((s) => s.name || 'Value')], positions.length, (k) => {
+    const at = positions[k];
+    return [title(at), ...byAt.map((m) => (m.get(at) == null ? '—' : format(m.get(at)!)))];
+  });
 }
 
 function buildLine(props: LineChartProps, ctx: BuildContext): Scene {
@@ -125,7 +166,8 @@ function buildLine(props: LineChartProps, ctx: BuildContext): Scene {
     let previous: Point | null = null;
     const flush = () => {
       if (run.length >= 4) {
-        marks.push({ type: 'line', points: run, width: ctx.metrics.lineWidth, stroke: seriesColor(set.index), series: set.index, key: `${set.name}-${part}`, dash: set.index % 8 >= 4 ? [7, 3] : undefined });
+        // Half-pixel columns: the same picture on screens up to 2x, at a fraction of the points.
+        marks.push({ type: 'line', points: thinPolyline(run, 0.5), width: ctx.metrics.lineWidth, stroke: seriesColor(set.index), series: set.index, key: `${set.name}-${part}`, dash: set.index % 8 >= 4 ? [7, 3] : undefined });
       } else if (run.length === 2 && !props.points) {
         marks.push({ type: 'point', x: run[0], y: run[1], r: ctx.metrics.lineWidth * 1.2, fill: seriesColor(set.index), series: set.index });
       }

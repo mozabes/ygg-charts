@@ -88,6 +88,17 @@ describe('large data', () => {
     expect(elapsed).toBeLessThan(3000);
   });
 
+  it('thins a long line to what its width can show, and formats readouts only when read', () => {
+    const scene = (charts.LineChart as unknown as { build: (p: unknown, c: BuildContext) => Scene }).build({ label: 'big', data }, context(800, 300));
+    const drawn = scene.marks.filter((m) => m.type === 'line' && !m.chrome).reduce((total, m) => total + (m as { points: number[] }).points.length / 2, 0);
+    expect(drawn).toBeLessThan(8 * 800);
+    expect(scene.hits).toHaveLength(n);
+    expect(scene.table.count).toBe(n);
+    const hit = scene.hits[n / 2];
+    expect(hit.title).toBe(core.formatNumber(n / 2));
+    expect(hit.rows[0].value).toBe(core.formatNumber(data[n / 2].y));
+  });
+
   it('packs 100k points into typed arrays quickly', () => {
     const marks: ResolvedMark[] = data.map((d) => ({ type: 'point', x: d.x / 100, y: d.y, r: 2, fillRGBA: [1, 0, 0, 1], patternId: 0 }));
     const start = performance.now();

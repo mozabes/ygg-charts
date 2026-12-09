@@ -43,6 +43,27 @@ export interface LegendItem {
 export interface TableData {
   columns: string[];
   rows: (string | number)[][];
+  /** Row count, for a table that formats rows only when read (see `lazyTable`). */
+  count?: number;
+  /** One row, without building the rest. */
+  row?(index: number): (string | number)[];
+}
+
+/**
+ * A table whose rows are formatted on demand. Charts with very many points use it: the page shows the
+ * first few hundred rows, and only `checkSpec` or a caller reading `rows` pays for all of them.
+ */
+export function lazyTable(columns: string[], count: number, row: (index: number) => (string | number)[]): TableData {
+  let rows: (string | number)[][] | null = null;
+  return {
+    columns,
+    count,
+    row,
+    get rows() {
+      rows ??= Array.from({ length: count }, (_, i) => row(i));
+      return rows;
+    },
+  };
 }
 
 export interface Scene {

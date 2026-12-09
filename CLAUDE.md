@@ -45,6 +45,13 @@ Put behaviour in `host/`, never in one wrapper. `host/wrap.ts` holds what wrappe
 - No screenshot or visual-diff tooling in the repo.
 - Commit on `main`, and only when asked.
 
+## Large data
+
+`test/charts.test.ts` builds 100k points per chart with a time limit; keep it passing. Readouts that would
+format a string per point are getters on a class (see `SeriesHit` in `charts/line.ts`), tables with very
+many rows use `lazyTable`, and long monotonic lines go through `thinPolyline`. No `Math.max(...array)`: use
+`maxOf`/`minOf`.
+
 ## Testing notes
 
 Stories are the browser tests, plus `test/wrappers/` for each framework. The WebGPU ones skip with a warning when there is no adapter, so a
