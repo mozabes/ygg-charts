@@ -49,7 +49,7 @@ function Page({ path }: { path: string }) {
   return (
     <>
       <Navbar
-        wrapLinks
+        collapseLinks
         contained
         plainLinks
         linksAlign="end"
