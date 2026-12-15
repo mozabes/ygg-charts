@@ -1,3 +1,4 @@
+import type { NumberFormat } from './math';
 import type { Color, Mark, Pattern, PointSymbol } from '../marks/types';
 
 export interface Label {
@@ -7,9 +8,9 @@ export interface Label {
   /** Which side of `x` the text sits: starts at it, centred on it, or ends at it. */
   anchor?: 'start' | 'middle' | 'end';
   baseline?: 'top' | 'middle' | 'bottom';
-  kind?: 'tick' | 'label' | 'value' | 'title' | 'note';
+  kind?: 'tick' | 'label' | 'value' | 'title' | 'note' | 'axis';
   rotate?: number;
-  /** Drawn in the surface colour, for text sitting on a filled mark. */
+  /** On a patch of the surface colour, for text sitting on marks. */
   inverted?: boolean;
   maxWidth?: number;
 }
@@ -30,6 +31,8 @@ export interface Hit {
   box?: [number, number, number, number];
   polygon?: number[];
   radius?: number;
+  /** Where areas overlap, the one with the larger depth is on top. Without it, the later one is. */
+  depth?: number;
   datum?: unknown;
 }
 
@@ -80,6 +83,29 @@ export interface Scene {
   /** How far through `hits` the up and down arrows move (grids). Left/right move by `stepX`. */
   stepX?: number;
   stepY?: number;
+  /** What the chart left out, added together or could not place. `checkSpec` reports these. */
+  warnings?: string[];
+  /** The value ranges drawn, so small multiples can share them. */
+  domain?: { x?: [number, number]; y?: [number, number] };
+  /** Present when a stretch of x can be picked: turns plot pixels into x positions. */
+  xAxis?: XAxis;
+  /** Small multiples: each panel's box and its run of `hits`. */
+  panels?: Panel[];
+}
+
+export interface XAxis {
+  left: number;
+  right: number;
+  invert(px: number): number;
+  /** A position as the data wrote it: a date, a timestamp or a number. */
+  raw(position: number): string | number;
+}
+
+export interface Panel {
+  title: string;
+  box: [number, number, number, number];
+  from: number;
+  to: number;
 }
 
 export interface Size {
@@ -104,6 +130,18 @@ export interface View3d {
 export interface BuildContext extends Size {
   metrics: Metrics;
   view: View3d;
+  /** The stretch of x to show, in positions (days for dates). Set by zooming. */
+  range?: [number, number];
+  /** What the panels of small multiples have in common. */
+  share?: Share;
+}
+
+export interface Share {
+  /** Every x value in all panels, so categories line up. */
+  xs: unknown[];
+  series?: string[];
+  x?: [number, number];
+  y?: [number, number];
 }
 
 /** A chart: a pure function from props and size to a scene. Framework wrappers need only this. */
@@ -127,6 +165,8 @@ export interface CommonProps {
   table?: 'hidden' | 'details' | 'visible';
   legend?: boolean;
   animate?: boolean;
+  /** How numbers are written: `"percent"`, `"compact"`, `"integer"`, a currency code such as `"USD"`, or `{ decimals, prefix, suffix, ... }`. */
+  format?: NumberFormat;
   /** Text shown when there is nothing to plot. */
   emptyText?: string;
   /** WGSL defining `fn paint(m: Mark) -> vec4f`. WebGPU only. */

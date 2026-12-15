@@ -9,3 +9,5 @@ export const LollipopChart: StoryObj = chartStory('lollipop-chart');
 export const DumbbellChart: StoryObj = chartStory('dumbbell-chart');
 export const SlopeChart: StoryObj = chartStory('slope-chart');
 export const Waterfall: StoryObj = chartStory('waterfall');
+export const BumpChart: StoryObj = chartStory('bump-chart');
+export const DivergingBar: StoryObj = chartStory('diverging-bar');

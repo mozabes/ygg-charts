@@ -1,9 +1,7 @@
 /** Reads chart colours and sizes from CSS custom properties on the chart's element. */
 import { PATTERN_IDS, type Color, type Mark, type Pattern, type ResolvedMark, type RGBA } from '../marks/types';
+import { defaults } from '../core/palette';
 import type { Metrics } from '../core/types';
-
-const LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
-const DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 
 const AUTO_PATTERNS: Pattern[] = ['none', 'diagonal', 'horizontal', 'antidiagonal', 'vertical', 'dense', 'diagonal', 'horizontal'];
 
@@ -76,8 +74,9 @@ export function readTheme(element: HTMLElement): Theme {
   const surfaceToken = variable('--yggc-surface');
   const surface = surfaceToken ? expression('var(--yggc-surface)') : behind;
   const dark = luminance(surface) < 0.35;
-  const ink = expression(`var(--yggc-ink, var(--ygg-text-strong, ${dark ? '#efefef' : '#191919'}))`);
-  const palette = dark ? DARK : LIGHT;
+  const own = defaults(dark);
+  const ink = expression(`var(--yggc-ink, var(--ygg-text-strong, ${own.ink}))`);
+  const palette = own.series;
 
   const role = (name: string): RGBA => {
     switch (name) {
@@ -86,15 +85,15 @@ export function readTheme(element: HTMLElement): Theme {
       case 'surface':
         return surface;
       case 'muted':
-        return expression(`var(--yggc-muted, var(--ygg-text-muted, ${dark ? '#9c9c9c' : '#666666'}))`);
+        return expression(`var(--yggc-muted, var(--ygg-text-muted, ${own.muted}))`);
       case 'grid':
-        return expression(`var(--yggc-grid, ${dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'})`);
+        return expression(`var(--yggc-grid, ${own.grid})`);
       case 'accent':
         return expression(`var(--yggc-accent, ${palette[0]})`);
       case 'positive':
-        return expression(`var(--yggc-positive, ${dark ? '#2fbf71' : '#13803f'})`);
+        return expression(`var(--yggc-positive, ${own.positive})`);
       case 'negative':
-        return expression(`var(--yggc-negative, ${dark ? '#f0705f' : '#c33d2c'})`);
+        return expression(`var(--yggc-negative, ${own.negative})`);
       default:
         return ink;
     }
@@ -108,15 +107,15 @@ export function readTheme(element: HTMLElement): Theme {
     }
     if (c.startsWith('ramp:')) {
       const t = Math.min(1, Math.max(0, Number(c.slice(5)) || 0));
-      const low = expression(`var(--yggc-ramp-low, ${dark ? '#17304f' : '#dce9f9'})`);
-      const high = expression(`var(--yggc-ramp-high, ${dark ? '#7db8ff' : '#0b4a99'})`);
+      const low = expression(`var(--yggc-ramp-low, ${own.ramp[0]})`);
+      const high = expression(`var(--yggc-ramp-high, ${own.ramp[1]})`);
       return mix(low, high, t);
     }
     if (c.startsWith('div:')) {
       const t = Math.min(1, Math.max(0, Number(c.slice(4)) || 0));
-      const low = expression(`var(--yggc-diverging-low, ${dark ? '#f08a5d' : '#b84a14'})`);
-      const middle = expression(`var(--yggc-diverging-mid, ${dark ? '#3a3a3d' : '#e8e8e6'})`);
-      const high = expression(`var(--yggc-diverging-high, ${dark ? '#5aa9f5' : '#1760b0'})`);
+      const low = expression(`var(--yggc-diverging-low, ${own.diverging[0]})`);
+      const middle = expression(`var(--yggc-diverging-mid, ${own.diverging[1]})`);
+      const high = expression(`var(--yggc-diverging-high, ${own.diverging[2]})`);
       return t < 0.5 ? mix(low, middle, t * 2) : mix(middle, high, t * 2 - 1);
     }
     if (['ink', 'surface', 'muted', 'grid', 'accent', 'positive', 'negative'].includes(c)) return role(c);

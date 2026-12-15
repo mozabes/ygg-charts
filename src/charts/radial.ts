@@ -1,10 +1,10 @@
 /** Donut/pie, rose, progress rings, gauge and radar. */
 import { emptyScene } from '../core/frame';
-import { accessor, clamp, formatNumber, niceDomain, num, sum, ticks, unique, type Accessor, maxOf } from '../core/math';
+import { accessor, axisFormat, clamp, formatNumber, niceDomain, num, sum, ticks, unique, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import { arcBand, arcPoints, bandOutline } from '../marks/geometry';
 import type { Mark } from '../marks/types';
-import { describe, groups, seriesColor, seriesLegend } from './shared';
+import { describe, groups, rimLabel, rimRoom, seriesColor, seriesLegend } from './shared';
 
 const TAU = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -33,10 +33,17 @@ export interface DonutProps<T = any> extends PartsProps<T> {
   centerNote?: string;
 }
 
+/** Shares of a whole can't be negative. */
+const negatives = (props: PartsProps) => {
+  const value = accessor(props.value, 'value');
+  const n = (props.data ?? []).filter((d, i) => (num(value(d, i)) ?? 0) < 0).length;
+  return n ? [`${n} negative value${n === 1 ? ' is' : 's are'} drawn as nothing: a part of a whole can't be negative. Use a BarChart.`] : undefined;
+};
+
 function buildDonut(props: DonutProps, ctx: BuildContext): Scene {
   const rows = parts(props);
   const total = sum(rows.map((r) => r.v));
-  if (!total) return emptyScene(`${props.label}. No data.`);
+  if (!total) return emptyScene(`${props.label}. No data.`, undefined, negatives(props));
   const format = props.formatValue ?? formatNumber;
   const percent = (v: number) => `${Math.round((v / total) * 100)}%`;
   const cx = ctx.width / 2;
@@ -74,17 +81,18 @@ function buildDonut(props: DonutProps, ctx: BuildContext): Scene {
     legend: seriesLegend(rows.map((r) => r.name)),
     table: { columns: ['Part', 'Value', 'Share'], rows: rows.map((r) => [r.name, format(r.v), percent(r.v)]) },
     summary: describe(props.label, rows.length, 'part', `, total ${format(total)}`),
+    warnings: negatives(props),
   };
 }
 
 function buildRose(props: PartsProps, ctx: BuildContext): Scene {
   const rows = parts(props);
   const max = Math.max(maxOf(rows.map((r) => r.v)), 0);
-  if (!max) return emptyScene(`${props.label}. No data.`);
+  if (!max) return emptyScene(`${props.label}. No data.`, undefined, negatives(props));
   const format = props.formatValue ?? formatNumber;
   const cx = ctx.width / 2;
   const cy = ctx.height / 2;
-  const radius = Math.max(8, Math.min(cx, cy) - ctx.metrics.fontSize - 8);
+  const radius = Math.max(8, Math.min(cx - rimRoom(rows.map((r) => r.name), ctx) - 8, cy - ctx.metrics.fontSize - 10));
   const sweep = TAU / rows.length;
   const marks: Mark[] = [];
   const labels: Label[] = [];
@@ -96,8 +104,7 @@ function buildRose(props: PartsProps, ctx: BuildContext): Scene {
     const { top, bottom } = arcBand(cx, cy, 0, outer, a0 + 0.01, a0 + sweep - 0.01);
     marks.push({ type: 'band', top, bottom, fill: seriesColor(0), opacity: 0.85, pattern: 'auto', stroke: 'ink', strokeWidth: 0.75, value: r.v / max, key: r.name });
     const mid = a0 + sweep / 2;
-    const lx = cx + (radius + 8) * Math.cos(mid);
-    labels.push({ x: lx, y: cy + (radius + 8) * Math.sin(mid), text: r.name, anchor: Math.abs(Math.cos(mid)) < 0.35 ? 'middle' : Math.cos(mid) > 0 ? 'start' : 'end', baseline: 'middle' });
+    labels.push(rimLabel(cx, cy, radius + 6, mid, r.name, ctx));
     return { x: cx + (outer / 2) * Math.cos(mid), y: cy + (outer / 2) * Math.sin(mid), polygon: bandOutline(...(Object.values(arcBand(cx, cy, 0, radius, a0, a0 + sweep)) as [number[], number[]])), title: r.name, rows: [{ label: 'Value', value: format(r.v) }], datum: r.datum };
   });
   return {
@@ -106,6 +113,7 @@ function buildRose(props: PartsProps, ctx: BuildContext): Scene {
     hits,
     table: { columns: ['Name', 'Value'], rows: rows.map((r) => [r.name, format(r.v)]) },
     summary: describe(props.label, rows.length, 'petal'),
+    warnings: negatives(props),
   };
 }
 
@@ -117,7 +125,8 @@ export interface RingsProps<T = any> extends CommonProps {
 }
 
 function buildRings(props: RingsProps, ctx: BuildContext): Scene {
-  const rows = (props.data ?? []) as { label: string; value: number; max?: number }[];
+  const rows = ((props.data ?? []) as { label: string; value: number; max?: number }[]).filter((r) => num(r.value) !== null);
+  const beyond = rows.filter((r) => r.value < 0 || r.value > (r.max ?? props.max ?? 100)).map((r) => `"${r.label}"`);
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const cx = ctx.width / 2;
@@ -149,6 +158,7 @@ function buildRings(props: RingsProps, ctx: BuildContext): Scene {
     legend: rows.map((r, i) => ({ label: `${r.label} ${Math.round(clamp(r.value / (r.max ?? props.max ?? 100), 0, 1) * 100)}%`, color: seriesColor(i), pattern: 'auto' })),
     table: { columns: ['Name', 'Value', 'Max'], rows: rows.map((r) => [r.label, format(r.value), format(r.max ?? props.max ?? 100)]) },
     summary: describe(props.label, rows.length, 'ring'),
+    warnings: beyond.length ? [`${beyond.slice(0, 3).join(', ')} ${beyond.length === 1 ? 'is' : 'are'} off the scale, so the ring is drawn full or empty. \`max\` sets the scale.`] : undefined,
   };
 }
 
@@ -171,7 +181,7 @@ function buildGauge(props: GaugeProps, ctx: BuildContext): Scene {
   const start = Math.PI * 0.8;
   const sweep = Math.PI * 1.4;
   const cx = ctx.width / 2;
-  const radius = Math.max(8, Math.min(cx - 4, (ctx.height - 10) / (1 + Math.sin(0.2 * Math.PI)) - 2));
+  const radius = Math.max(8, Math.min(cx - 4, (ctx.height - ctx.metrics.fontSize - 14) / (1 + Math.sin(0.2 * Math.PI))));
   const cy = radius + 4;
   const fraction = (v: number) => clamp((v - min) / (max - min || 1), 0, 1);
   const at = (v: number) => start + sweep * fraction(v);
@@ -195,6 +205,7 @@ function buildGauge(props: GaugeProps, ctx: BuildContext): Scene {
     labels,
     hits: [{ x: cx + ((inner + radius) / 2) * Math.cos(at(value)), y: cy + ((inner + radius) / 2) * Math.sin(at(value)), title: props.label, rows: [{ label: 'Value', value: format(value) }, ...(props.target === undefined ? [] : [{ label: 'Target', value: format(props.target) }])], datum: value }],
     table: { columns: ['Value', 'Min', 'Max'], rows: [[format(value), format(min), format(max)]] },
+    warnings: value < min || value > max ? [`${format(value)} is off the scale of ${format(min)} to ${format(max)}, so the dial is drawn ${value > max ? 'full' : 'empty'}. \`min\` and \`max\` set the scale.`] : undefined,
     summary: `${props.label}: ${format(value)}${props.unit ? ` ${props.unit}` : ''}, on a scale from ${format(min)} to ${format(max)}.`,
   };
 }
@@ -219,24 +230,31 @@ function buildRadar(props: RadarProps, ctx: BuildContext): Scene {
   if (axes.length < 3) return emptyScene(`${props.label}. A radar chart needs at least three axes.`);
   const format = props.formatValue ?? formatNumber;
   const values = sets.map((s) => new Map(s.items.map((d, i) => [String(getAxis(d, i)), num(getValue(d, i))])));
+  const repeated = sets.flatMap((s, k) => (values[k].size < s.items.length ? [s.name || 'the data'] : []));
   const max = props.max ?? niceDomain([0, maxOf(values.flatMap((m) => [...m.values()].map((v) => v ?? 0)))])[1];
   const cx = ctx.width / 2;
   const cy = ctx.height / 2;
-  const side = maxOf(axes.map((a) => ctx.metrics.measure(a)));
-  const radius = Math.max(8, Math.min(cx - side - 8, cy - ctx.metrics.fontSize - 10));
+  const radius = Math.max(8, Math.min(cx - rimRoom(axes, ctx) - 8, cy - ctx.metrics.fontSize - 10));
   const angle = (i: number) => TOP + (TAU * i) / axes.length;
-  const at = (i: number, v: number) => [cx + radius * (v / max) * Math.cos(angle(i)), cy + radius * (v / max) * Math.sin(angle(i))];
+  const top = max > 0 ? max : 1;
+  const at = (i: number, v: number) => {
+    const r = radius * clamp(v / top, 0, 1);
+    return [cx + r * Math.cos(angle(i)), cy + r * Math.sin(angle(i))];
+  };
+  const outside = values.reduce((n, m) => n + [...m.values()].filter((v) => v !== null && (v > top || v < 0)).length, 0);
   const marks: Mark[] = [];
   const labels: Label[] = [];
-  for (const v of ticks([0, max], 4).slice(1)) {
+  const rungs = ticks([0, max], 4).slice(1);
+  const write = props.formatValue ?? axisFormat(rungs);
+  // A small radar has room for only some of the numbers.
+  const every = Math.ceil((ctx.metrics.fontSize + 2) / (radius / Math.max(1, rungs.length)));
+  for (const [k, v] of rungs.entries()) {
     marks.push({ type: 'line', points: [...axes.flatMap((_, i) => at(i, v)), ...at(0, v)], width: 1, stroke: 'grid', chrome: true });
-    labels.push({ x: cx + 3, y: at(0, v)[1], text: format(v), anchor: 'start', baseline: 'middle' });
+    if ((rungs.length - 1 - k) % every === 0) labels.push({ x: cx + 3, y: at(0, v)[1], text: write(v), anchor: 'start', baseline: 'middle' });
   }
   axes.forEach((name, i) => {
     marks.push({ type: 'line', points: [cx, cy, ...at(i, max)], width: 1, stroke: 'grid', chrome: true });
-    const a = angle(i);
-    const [x, y] = [cx + (radius + 8) * Math.cos(a), cy + (radius + 8) * Math.sin(a)];
-    labels.push({ x, y, text: name, anchor: Math.abs(Math.cos(a)) < 0.3 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end', baseline: Math.sin(a) < -0.8 ? 'bottom' : Math.sin(a) > 0.8 ? 'top' : 'middle', kind: 'label' });
+    labels.push(rimLabel(cx, cy, radius + 8, angle(i), name, ctx));
   });
   sets.forEach((set, s) => {
     const outline = axes.flatMap((name, i) => at(i, values[s].get(name) ?? 0));
@@ -254,6 +272,10 @@ function buildRadar(props: RadarProps, ctx: BuildContext): Scene {
     legend: seriesLegend(sets.map((s) => s.name), 'line'),
     table: { columns: ['Axis', ...sets.map((s) => s.name || 'Value')], rows: axes.map((a) => [a, ...values.map((m) => (m.get(a) == null ? '—' : format(m.get(a)!)))]) },
     summary: describe(props.label, sets.length, 'shape', ` over ${axes.length} axes`),
+    warnings: [
+      ...(repeated.length ? [`${repeated.slice(0, 3).join(', ')} ${repeated.length === 1 ? 'has' : 'have'} more than one row for the same axis; only the last is drawn.`] : []),
+      ...(outside ? [`${outside} value${outside === 1 ? ' is' : 's are'} off the scale of 0 to ${format(top)} and drawn at its edge.`] : []),
+    ],
   };
 }
 

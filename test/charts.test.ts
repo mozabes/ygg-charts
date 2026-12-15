@@ -72,17 +72,46 @@ describe('large data', () => {
   // Builders must stay near linear: a scan per point turns 100k points into seconds.
   const n = 100_000;
   const data = Array.from({ length: n }, (_, i) => ({ x: i, y: Math.sin(i / 500) * 50 + (i % 7), s: (i * 7919) % 1000, g: `g${i % 3}` }));
+  const days = data.map((d, i) => ({ ...d, label: `n${i}`, date: core.dateString(i), start: i, end: i + 3, open: 5, high: 9, low: 1, close: 6, axis: `a${i % 12}`, z: i % 50, value: d.y + 60 }));
   const cases: [string, Record<string, unknown>][] = [
     ['LineChart', {}],
     ['AreaChart', { series: 'g' }],
+    ['AreaChart', { series: 'g', stack: 'percent' }],
+    ['BarChart', {}],
+    ['LollipopChart', {}],
+    ['Waterfall', {}],
     ['ScatterChart', { size: 's' }],
+    ['ScatterChart', { facet: 'g' }],
     ['Histogram', { value: 'y' }],
+    ['Sparkline', { value: 'y' }],
     ['DensityPlot', { value: 'y' }],
+    ['BoxPlot', { value: 'y' }],
+    ['ViolinPlot', { value: 'y' }],
+    ['Beeswarm', { value: 'y' }],
+    ['Hexbin', {}],
+    ['ContourPlot', {}],
+    ['ParallelCoordinates', { dimensions: ['x', 'y', 's'] }],
+    ['MatrixHeatmap', { x: 'g', y: 's' }],
+    ['CalendarHeatmap', {}],
+    ['Timeline', {}],
+    ['Candlestick', {}],
+    ['DonutChart', {}],
+    ['Treemap', {}],
+    ['PointCloud', {}],
+    ['MarimekkoChart', { x: 'g', series: 's' }],
+    ['DivergingBar', { x: 's', series: 'g', left: ['g0'] }],
+    ['WaffleChart', {}],
+    ['BumpChart', { x: 's', series: 'g' }],
+    ['IntervalPlot', {}],
+    ['RidgelinePlot', { group: 'g' }],
+    ['CumulativePlot', { group: 'g' }],
+    ['IcicleChart', {}],
+    ['TreeDiagram', {}],
   ];
-  it.each(cases)('%s builds 100k points without overflowing or stalling', (chart, extra) => {
+  it.each(cases)('%s %o builds 100k points without overflowing or stalling', (chart, extra) => {
     const def = charts[chart as keyof typeof charts] as unknown as { build: (p: unknown, c: BuildContext) => Scene };
     const start = performance.now();
-    const scene = def.build({ label: 'big', data, ...extra }, context(800, 300));
+    const scene = def.build({ label: 'big', data: days, ...extra }, context(800, 300));
     const elapsed = performance.now() - start;
     expect(scene.marks.length).toBeGreaterThan(0);
     expect(elapsed).toBeLessThan(3000);

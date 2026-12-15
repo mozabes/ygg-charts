@@ -44,6 +44,10 @@
 .yggc-label-value {
   color: var(--_ink);
 }
+/* An axis title names the numbers beside it, so it reads a little stronger than they do. */
+.yggc-label-axis {
+  color: var(--_ink);
+}
 .yggc-label-title {
   color: var(--_ink);
   font-family: var(--yggc-font-display, inherit);
@@ -76,6 +80,37 @@
   left: 0;
   right: 0;
   border-top-width: 1px;
+}
+/* The stretch being picked, on charts with `zoom`. */
+.yggc-brush {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--_ink) 12%, transparent);
+  border: 0 solid var(--_muted);
+  border-inline-width: 1px;
+}
+.yggc-plot[data-zoom] {
+  cursor: crosshair;
+  user-select: none;
+}
+.yggc-reset {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 5px 10px;
+  font: inherit;
+  color: var(--_ink);
+  background: var(--_panel);
+  border: 1px solid var(--_rule);
+  border-radius: var(--yggc-tip-radius, var(--ygg-border-radius-small, 4px));
+  cursor: pointer;
+}
+.yggc-reset:focus-visible {
+  outline: 2px solid var(--yggc-accent, var(--ygg-text-accent, Highlight));
+  outline-offset: 2px;
 }
 .yggc-focus {
   position: absolute;

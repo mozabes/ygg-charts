@@ -1,4 +1,15 @@
-import { Code, Container, Hero, List, Prose, Section, Stack, Text } from '@mozabes/ygg-ui';
+import { Card, Code, Container, Heading, Hero, List, Prose, Section, Stack, Text } from '@mozabes/ygg-ui';
+
+import { features } from '../../../src/catalog/features';
+import { samples } from '../../../src/catalog/samples';
+import type { ChartSpec } from '../../../src/spec';
+import { components } from '../ChartCard';
+import { Note } from '../Note';
+
+function Feature({ spec: { chart, ...props } }: { spec: ChartSpec }) {
+  const Chart = components[samples.find((s) => s.name === chart)!.id];
+  return <Chart {...props} />;
+}
 
 const block = (language: string, code: string) => <Code block language={language} copyable>{code}</Code>;
 
@@ -18,9 +29,23 @@ export function Guide() {
             <List items={[
               'Plain arrays. An accessor such as x, y or value is a key or a function.',
               'Dates are YYYY-MM-DD strings, so no time zone can move a day.',
+              'With a time of day, write YYYY-MM-DDTHH:mm. It is drawn as written, or in UTC when it has an offset.',
               'A null value is a gap, not a zero. A line also breaks where dates skip.',
               'Width follows the container. Give height in pixels to override the default.',
             ]} />
+          </Section>
+          <Section title="What charts share" rule>
+            <Stack gap="large" className="feature-list">
+              {features.map(({ id, title, note, spec }) => (
+                <Card key={id} className="chart-card">
+                  <Stack gap="small">
+                    <Heading level={3} size="large">{title}</Heading>
+                    <Text size="small" tone="muted"><Note>{note}</Note></Text>
+                    <Feature spec={spec} />
+                  </Stack>
+                </Card>
+              ))}
+            </Stack>
           </Section>
           <Section title="Frameworks" rule>
             <List items={[

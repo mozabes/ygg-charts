@@ -2,7 +2,9 @@
 
 const NATIVE = /^(class|className|classList|style|id|title|role|tabIndex|tabindex|hidden|dir|lang|slot|ref)$|^(data|aria)-|^on[:A-Z]/;
 
-export const isNative = (key: string) => NATIVE.test(key) && key !== 'onSelect' && key !== 'onShaderError';
+const CHART_EVENTS = new Set(['onSelect', 'onShaderError', 'onRangeChange']);
+
+export const isNative = (key: string) => NATIVE.test(key) && !CHART_EVENTS.has(key);
 
 /** Chart props that are plain switches, for template languages that write `<Chart horizontal />`. */
 export const BOOLEAN_PROPS = new Set<string>([
@@ -12,9 +14,11 @@ export const BOOLEAN_PROPS = new Set<string>([
   'endLabels',
   'horizontal',
   'legend',
+  'names',
   'points',
   'shaderAnimated',
   'step',
   'trend',
   'values',
+  'zoom',
 ]);

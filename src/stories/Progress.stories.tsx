@@ -7,3 +7,4 @@ export default meta;
 export const Gauge: StoryObj = chartStory('gauge');
 export const ProgressRings: StoryObj = chartStory('progress-rings');
 export const BulletChart: StoryObj = chartStory('bullet-chart');
+export const FunnelChart: StoryObj = chartStory('funnel-chart');

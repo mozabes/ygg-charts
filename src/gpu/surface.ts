@@ -9,6 +9,16 @@ import { DEFAULT_PAINT, effectShader, markShader } from './shaders';
 
 const SAMPLES = 4;
 
+/**
+ * Who to tell when a device is lost. One promise callback per device reads this list, and a surface takes itself
+ * off when it is destroyed. A callback per surface would keep every chart ever drawn, and its data, in memory for
+ * as long as the device lives.
+ */
+const watchers = new WeakMap<GPUDevice, Set<() => void>>();
+
+/** How many live surfaces a device has. For tests. */
+export const surfaceCount = (device: GPUDevice) => watchers.get(device)?.size ?? 0;
+
 let devicePromise: Promise<GPUDevice | null> | null = null;
 
 /** The shared device, or null where WebGPU is missing or refused. */
@@ -18,8 +28,12 @@ export function gpuDevice(): Promise<GPUDevice | null> {
       const adapter = await (typeof navigator !== 'undefined' ? navigator.gpu?.requestAdapter() : undefined);
       if (!adapter) return null;
       const device = await adapter.requestDevice();
+      const watching = new Set<() => void>();
+      watchers.set(device, watching);
       device.lost.then(() => {
         devicePromise = null;
+        watchers.delete(device);
+        for (const lost of [...watching]) lost();
       });
       return device;
     } catch {
@@ -155,9 +169,11 @@ export async function createGpuSurface(canvas: HTMLCanvasElement, options: GpuOp
   context.configure({ device, format, alphaMode: 'premultiplied' });
 
   let destroyed = false;
-  device.lost.then(() => {
-    if (!destroyed) options.onLost?.();
-  });
+  const watching = watchers.get(device);
+  const lost = () => options.onLost?.();
+  if (watching) watching.add(lost);
+  // Lost while the pipelines were being built.
+  else queueMicrotask(() => !destroyed && lost());
 
   const uniforms = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const bind = device.createBindGroup({ layout: pipelines.layout, entries: [{ binding: 0, resource: { buffer: uniforms } }] });
@@ -257,6 +273,7 @@ export async function createGpuSurface(canvas: HTMLCanvasElement, options: GpuOp
     },
     destroy() {
       destroyed = true;
+      watching?.delete(lost);
       shapeBuffer?.destroy();
       vertexBuffer?.destroy();
       multisample?.destroy();

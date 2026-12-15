@@ -1,6 +1,6 @@
 # ygg-charts
 
-Charts drawn with WebGPU, with a Canvas 2D fallback. 35 chart types, no dependencies, and wrappers
+Charts drawn with WebGPU, with a Canvas 2D fallback. 46 chart types, no dependencies, and wrappers
 for React, Vue, Solid and Svelte. Themed with CSS variables and, if you want, your own WGSL.
 
 ```tsx
@@ -32,10 +32,10 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 
 ## For agents
 
-- `ygg-charts search`, `docs` and `check` on the command line; `ygg-charts init` writes them into a
+- `ygg-charts docs`, `check` and `render` on the command line; `ygg-charts init` writes them into a
   project's agent files.
-- A chart can be written as JSON (`{ "chart": "BarChart", "label": …, "data": … }`), checked with no
-  browser, and drawn with `mountSpec`.
+- A chart can be written as JSON (`{ "chart": "BarChart", "label": …, "data": … }`), checked and rendered to
+  SVG with no browser, and drawn with `mountSpec`. The check reports what a chart would drop, merge or misread.
 - [AGENTS.md](AGENTS.md) ships in the package; the site has `llms.txt` and a Markdown page per chart.
 
 ## The charts
@@ -53,6 +53,21 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 | 3D | SurfacePlot, PointCloud |
 
 [CHARTS.md](CHARTS.md) has a one-line example of each. `ygg-charts docs <Name>`, the docs site and Storybook have the props.
+
+## Shared features
+
+- **Axis titles:** `xLabel` and `yLabel`.
+- **Numbers:** `format` takes `"USD"`, `"percent"`, `"compact"`, `"integer"` or `{ decimals, prefix, suffix }`; `formatValue` takes a function.
+  Readouts and tables never round a value to fit; only axes shorten.
+- **Dates and times:** `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` with a time. A timestamp with an offset, or a `Date`, is drawn in UTC.
+- **Notes:** `annotations` for reference lines, shaded ranges and labelled points.
+- **Uncertainty:** `low` and `high` shade a range on LineChart and draw error bars on BarChart and ScatterChart.
+- **Lines over bars:** `lines={['budget']}` on BarChart, on the same axis.
+- **100% stacks:** `mode="percent"` on BarChart, `stack="percent"` on AreaChart.
+- **Log scales:** `yScale="log"` on LineChart, ScatterChart (also `xScale`), BoxPlot and Candlestick.
+- **Small multiples:** `facet="region"` on LineChart, AreaChart, Streamgraph, BarChart, ScatterChart and Histogram.
+- **Zoom:** `zoom` on LineChart, AreaChart, Streamgraph, ScatterChart and Candlestick, by drag or keyboard; `onRangeChange` reports the stretch.
+- **SVG:** `renderSvg(def, props)` draws any chart to a string, with no browser.
 
 ## Theming
 
@@ -82,7 +97,7 @@ animate, and the data table lists the first 500 rows.
 
 `label` is required. Each chart also has a summary sentence, a data table (`table="hidden"`,
 `"details"` or `"visible"`), and a keyboard readout: arrows, Home, End, Enter and Escape;
-Shift+arrows turns the 3D charts. Series get patterns or symbols as well as colour, and motion stops
+Shift+arrows turns the 3D charts; +, − and 0 zoom a chart with `zoom`. Series get patterns or symbols as well as colour, and motion stops
 under reduced-motion. It has not yet been tested with a screen reader.
 
 ## Develop

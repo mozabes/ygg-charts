@@ -44,12 +44,12 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && node scripts/copy-themes.mjs && yarn docs",
+    "build": "tsx scripts/build-schema.ts && vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && node scripts/copy-themes.mjs && yarn docs",
     "typecheck": "tsc --noEmit && tsc -p site/tsconfig.json",
     "test": "vitest run",
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build",
-    "docs": "tsx scripts/build-docs.ts",
+    "docs": "tsx scripts/build-schema.ts && tsx scripts/build-docs.ts",
     "site": "yarn docs && vite --config site/vite.config.ts",
     "build-site": "yarn docs && vite build --config site/vite.config.ts && storybook build -o site/dist/storybook",
     "preview-site": "vite preview --config site/vite.config.ts"

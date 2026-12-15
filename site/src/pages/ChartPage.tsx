@@ -1,4 +1,5 @@
 import { Card, Code, Container, Grid, Hero, Link, PrevNext, Section, SimpleTable, Stack, Switch, Text, ToggleGroup } from '@mozabes/ygg-ui';
+import { Note } from '../Note';
 import { useState } from 'react';
 import { samples, type Sample } from '../../../src/catalog/samples';
 import { Frameworks } from '../Frameworks';
@@ -19,7 +20,7 @@ function PropsTable({ rows, caption }: { rows: Prop[]; caption: string }) {
           <tr key={p.name}>
             <td><Code>{p.name}</Code>{p.optional ? '' : ' (required)'}</td>
             <td><Code>{p.type}</Code></td>
-            <td>{p.doc}</td>
+            <td><Note>{p.doc}</Note></td>
           </tr>
         ))}
       </tbody>

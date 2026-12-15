@@ -11,7 +11,7 @@ export function Charts() {
         <Stack gap="large" padding="medium">
           {families.map((family) => (
             <Section key={family} id={family.toLowerCase()} title={family} rule>
-              <Grid minColumnWidth="22rem" gap="large">
+              <Grid minColumnWidth="22rem" gap="large" className="feature-list">
                 {samples.filter((s) => s.family === family).map((s) => <ChartCard key={s.id} sample={s} linked />)}
               </Grid>
             </Section>

@@ -1,13 +1,15 @@
 /** Scatter/bubble, hexbin, contour and parallel coordinates. */
-import { axisLine, emptyScene, plotArea, valueFrame } from '../core/frame';
-import { accessor, extent, formatNumber, linear, niceDomain, num, range, sum, ticks, type Accessor, maxOf } from '../core/math';
-import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
+import { axisLine, emptyScene, numberAxisX, plotArea, valueFrame } from '../core/frame';
+import { accessor, axisFormat, extent, formatNumber, linear, niceDomain, niceLogDomain, num, range, sum, ticks, type Accessor, maxOf } from '../core/math';
+import { lazyTable, type BuildContext, type ChartDef, type CommonProps, type Hit, type Label, type Scene } from '../core/types';
 import type { Mark, PointSymbol } from '../marks/types';
-import { describe, groups, seriesColor, seriesLegend, xScale, xValues } from './shared';
+import { annotate, annotatedValues, type AnnotationProps } from './annotate';
+import { faceted } from './facet';
+import { describe, groups, seriesColor, seriesLegend, trim, xScale, xValues, type AxisLabelProps, type FacetProps, type ZoomProps } from './shared';
 
 const SYMBOLS: PointSymbol[] = ['circle', 'ring', 'diamond', 'triangle', 'square', 'cross', 'circle', 'ring'];
 
-export interface ScatterProps<T = any> extends CommonProps {
+export interface ScatterProps<T = any> extends CommonProps, AxisLabelProps, ZoomProps, AnnotationProps, FacetProps<T> {
   data: T[];
   x?: Accessor<T>;
   y?: Accessor<T>;
@@ -18,7 +20,14 @@ export interface ScatterProps<T = any> extends CommonProps {
   maxRadius?: number;
   xDomain?: [number, number];
   yDomain?: [number, number];
-  /** Least-squares line through all points. */
+  /** `log` suits values that span several powers of ten. It can't show zero or less. */
+  xScale?: 'linear' | 'log';
+  yScale?: 'linear' | 'log';
+  /** Low end of each point's vertical error bar. */
+  low?: Accessor<T>;
+  /** High end of each point's vertical error bar. */
+  high?: Accessor<T>;
+  /** Least-squares line through all points, fitted on the scales shown. */
   trend?: boolean;
   formatValue?: (v: number) => string;
   formatX?: (v: unknown) => string;
@@ -28,31 +37,67 @@ function buildScatter(props: ScatterProps, ctx: BuildContext): Scene {
   const getX = accessor(props.x, 'x');
   const getY = accessor(props.y, 'y');
   const data = props.data ?? [];
-  const x = xValues(data.map(getX), props.formatX);
+  const x = xValues(ctx.share?.xs ?? data.map(getX), props.formatX);
   const getSize = props.size !== undefined ? accessor(props.size, 'size') : null;
   const getName = props.name !== undefined ? accessor(props.name, 'name') : null;
-  const sets = groups(data, props.series ? accessor(props.series, 'series') : null);
+  const getLow = props.low === undefined ? null : accessor(props.low, 'low');
+  const getHigh = props.high === undefined ? null : accessor(props.high, 'high');
+  const logX = props.xScale === 'log' && x.kind === 'number';
+  const logY = props.yScale === 'log';
+  const sets = groups(data, props.series !== undefined ? accessor(props.series, 'series') : null, ctx.share?.series);
+  let lost = 0;
   const points = sets.flatMap((s) =>
     s.items.flatMap((d, i) => {
       const at = x.at(getX(d, i));
       const v = num(getY(d, i));
-      return at === null || v === null ? [] : [{ at, v, size: getSize ? (num(getSize(d, i)) ?? 0) : 0, set: s, datum: d, name: getName ? String(getName(d, i)) : '' }];
+      if (at === null || v === null) return [];
+      if ((logX && at <= 0) || (logY && v <= 0)) {
+        lost++;
+        return [];
+      }
+      const bound = (get: typeof getLow) => {
+        const e = get ? num(get(d, i)) : null;
+        return e !== null && logY && e <= 0 ? null : e;
+      };
+      return [{ at, v, low: bound(getLow), high: bound(getHigh), size: getSize ? (num(getSize(d, i)) ?? 0) : 0, set: s, datum: d, name: getName ? String(getName(d, i)) : '' }];
     }),
   );
-  if (!points.length) return emptyScene(`${props.label}. No data.`);
+  const warnings = lost ? [`${lost} point${lost === 1 ? ' has' : 's have'} a value of zero or less, which a log scale can't show, so ${lost === 1 ? 'it is' : 'they are'} left out.`] : [];
+  if (!points.length) return emptyScene(`${props.label}. No data.`, undefined, warnings);
   const format = props.formatValue ?? formatNumber;
-  const yExtent = extent(points.map((p) => p.v))!;
-  const frame = valueFrame(ctx, { y: { data: yExtent, domain: props.yDomain, format } });
+  const inRange = ctx.range ? points.filter((p) => p.at >= ctx.range![0] && p.at <= ctx.range![1]) : points;
+  const yExtent = extent((inRange.length ? inRange : points).map((p) => p.v))!;
+  const reach = extent([...(inRange.length ? inRange : points).flatMap((p) => [p.v, p.low, p.high]), ...annotatedValues(props.annotations).filter((v) => !logY || v > 0)])!;
+  const frame = valueFrame(ctx, { y: { data: reach, domain: props.yDomain, format: props.formatValue, log: logY }, xLabel: props.xLabel, yLabel: props.yLabel });
   const xExtent = extent(points.map((p) => p.at))!;
-  const domain = props.xDomain ?? (x.kind === 'number' ? niceDomain(xExtent) : xExtent);
-  const axis = xScale(x, points.map((p) => p.at), frame.plot, ctx, domain);
-  const marks: Mark[] = [...frame.marks, ...axis.marks];
+  const domain = props.xDomain ?? ctx.share?.x ?? (logX ? niceLogDomain(xExtent) : x.kind === 'number' ? niceDomain(xExtent) : xExtent);
+  const axis = xScale(x, points.map((p) => p.at), frame.plot, ctx, domain, logX);
+  const notes = annotate(props.annotations, {
+    plot: frame.plot,
+    ctx,
+    x: (v) => {
+      const at = x.at(v);
+      return at === null ? null : [axis.scale(at), axis.scale(at)];
+    },
+    y: frame.y,
+  });
+  const marks: Mark[] = [...frame.marks, ...axis.marks, ...notes.under];
   const maxSize = getSize ? Math.max(maxOf(points.map((p) => p.size)), 1e-9) : 1;
   const maxRadius = props.maxRadius ?? 18;
   const dense = points.length > 400;
   const base = dense ? Math.max(1.5, ctx.metrics.pointSize * 0.6) : ctx.metrics.pointSize;
+  const xName = props.xLabel ?? (typeof props.x === 'string' ? props.x : 'x');
+  const yName = props.yLabel ?? (typeof props.y === 'string' ? props.y : 'y');
   // Big bubbles go first so small ones stay visible on top.
   const ordered = getSize ? [...points].sort((a, b) => b.size - a.size) : points;
+  for (const p of points) {
+    if (p.low === null && p.high === null) continue;
+    const px = axis.scale(p.at);
+    const [y0, y1] = [frame.y(p.low ?? p.v), frame.y(p.high ?? p.v)];
+    const stroke = { type: 'line' as const, width: 1.25, stroke: seriesColor(p.set.index), opacity: 0.7, series: p.set.index };
+    marks.push({ ...stroke, points: [px, y0, px, y1] });
+    for (const y of [y0, y1]) marks.push({ ...stroke, points: [px - 4, y, px + 4, y] });
+  }
   const hits: Hit[] = ordered.map((p, i) => {
     const px = axis.scale(p.at);
     const py = frame.y(p.v);
@@ -65,43 +110,58 @@ function buildScatter(props: ScatterProps, ctx: BuildContext): Scene {
       radius: r,
       title: p.name || p.set.name || x.format(p.at),
       rows: [
-        { label: typeof props.x === 'string' ? props.x : 'x', value: x.format(p.at) },
-        { label: typeof props.y === 'string' ? props.y : 'y', value: format(p.v) },
+        { label: xName, value: x.format(p.at) },
+        { label: yName, value: format(p.v) + (p.low !== null && p.high !== null ? ` (${format(p.low)} to ${format(p.high)})` : '') },
         ...(getSize ? [{ label: typeof props.size === 'string' ? props.size : 'size', value: formatNumber(p.size) }] : []),
       ],
       datum: p.datum,
     };
   });
   if (props.trend && points.length > 1) {
+    const fx = (v: number) => (logX ? Math.log10(v) : v);
+    const fy = (v: number) => (logY ? Math.log10(v) : v);
     const n = points.length;
-    const mx = sum(points.map((p) => p.at)) / n;
-    const my = sum(points.map((p) => p.v)) / n;
-    const sxx = sum(points.map((p) => (p.at - mx) ** 2));
+    const mx = sum(points.map((p) => fx(p.at))) / n;
+    const my = sum(points.map((p) => fy(p.v))) / n;
+    const sxx = sum(points.map((p) => (fx(p.at) - mx) ** 2));
     if (sxx > 0) {
-      const slope = sum(points.map((p) => (p.at - mx) * (p.v - my))) / sxx;
-      const line = xExtent.map((a) => [axis.scale(a), frame.y(my + slope * (a - mx))]);
-      marks.push({ type: 'line', points: line.flat(), width: 1.5, stroke: 'ink', dash: [8, 4], chrome: true });
+      const slope = sum(points.map((p) => (fx(p.at) - mx) * (fy(p.v) - my))) / sxx;
+      const line = xExtent.map((a) => {
+        const v = my + slope * (fx(a) - mx);
+        return [axis.scale(a), frame.y(logY ? Math.pow(10, v) : v)];
+      });
+      // Not chrome: it belongs to the data, so it is cut to the plot with it.
+      marks.push({ type: 'line', points: line.flat(), width: 1.5, stroke: 'ink', dash: [8, 4] });
     }
   }
+  marks.push(...notes.over);
   const names = sets.map((s) => s.name);
   // Keyboard moves left to right through the data.
   hits.sort((a, b) => a.x - b.x || a.y - b.y);
-  return {
-    marks,
-    labels: [...frame.labels, ...axis.labels],
-    hits,
-    legend: names.length > 1 ? names.map((label, i) => ({ label, color: seriesColor(i), symbol: getSize ? 'circle' : SYMBOLS[i % 8] })) : undefined,
-    table: {
-      columns: ['Series', 'x', 'y', ...(getSize ? ['size'] : [])],
-      rows: points.map((p) => [p.name || p.set.name || '—', x.format(p.at), format(p.v), ...(getSize ? [formatNumber(p.size)] : [])]),
+  return trim(
+    {
+      marks,
+      labels: [...frame.labels, ...axis.labels, ...notes.labels],
+      hits,
+      legend: names.length > 1 ? names.map((label, i) => ({ label, color: seriesColor(i), symbol: getSize ? 'circle' : SYMBOLS[i % 8] })) : undefined,
+      table: lazyTable(['Series', xName, yName, ...(getSize ? ['size'] : [])], points.length, (k) => {
+        const p = points[k];
+        return [p.name || p.set.name || '—', x.format(p.at), format(p.v), ...(getSize ? [formatNumber(p.size)] : [])];
+      }),
+      summary: describe(props.label, points.length, 'point') + notes.summary,
+      domain: { x: axis.domain, y: frame.domain },
+      xAxis: axis.axis,
+      warnings: [...warnings, ...notes.warnings],
     },
-    summary: describe(props.label, points.length, 'point'),
-  };
+    frame.plot,
+    props.yDomain !== undefined || props.xDomain !== undefined || ctx.range !== undefined || Boolean(props.trend),
+    false,
+  );
 }
 
 /* ---- shared two-number data ---- */
 
-export interface PlaneProps<T = any> extends CommonProps {
+export interface PlaneProps<T = any> extends CommonProps, AxisLabelProps {
   data: T[];
   x?: Accessor<T>;
   y?: Accessor<T>;
@@ -110,6 +170,9 @@ export interface PlaneProps<T = any> extends CommonProps {
   formatValue?: (v: number) => string;
 }
 
+const within = (v: number, domain: [number, number] | undefined) => !domain || (v >= Math.min(...domain) && v <= Math.max(...domain));
+
+/** Numeric points and their axes. A point outside a given domain is left out. */
 function plane(props: PlaneProps, ctx: BuildContext) {
   const getX = accessor(props.x, 'x');
   const getY = accessor(props.y, 'y');
@@ -117,14 +180,14 @@ function plane(props: PlaneProps, ctx: BuildContext) {
     const x = num(getX(d, i));
     const y = num(getY(d, i));
     return x === null || y === null ? [] : [{ x, y }];
-  });
+  }).filter((p) => within(p.x, props.xDomain) && within(p.y, props.yDomain));
   if (!points.length) return null;
   const format = props.formatValue ?? formatNumber;
   const xd = props.xDomain ?? niceDomain(extent(points.map((p) => p.x))!);
   const yd = props.yDomain ?? niceDomain(extent(points.map((p) => p.y))!);
-  const frame = valueFrame(ctx, { y: { data: yd, domain: yd, format } });
+  const frame = valueFrame(ctx, { y: { data: yd, domain: yd, format: props.formatValue }, xLabel: props.xLabel, yLabel: props.yLabel });
   const x = linear(xd, [frame.plot.left, frame.plot.right]);
-  const axis = xScale({ kind: 'number', at: num, format, names: [] }, [], frame.plot, ctx, xd);
+  const axis = numberAxisX(frame.plot, x, ctx, props.formatValue);
   return { points, format, frame, x, xd, yd, axis };
 }
 
@@ -177,7 +240,7 @@ function buildHexbin(props: HexbinProps, ctx: BuildContext): Scene {
     marks,
     labels: [...frame.labels, ...p.axis.labels],
     hits,
-    table: { columns: ['x', 'y', 'Points'], rows: list.map((c) => [format(x.invert(c.cx)), format(frame.y.invert(c.cy)), c.count]) },
+    table: { columns: [props.xLabel ?? 'x', props.yLabel ?? 'y', 'Points'], rows: list.map((c) => [format(x.invert(c.cx)), format(frame.y.invert(c.cy)), c.count]) },
     summary: describe(props.label, p.points.length, 'point', ` in ${list.length} hexagons`),
   };
 }
@@ -250,7 +313,7 @@ function buildContour(props: ContourProps, ctx: BuildContext): Scene {
     marks,
     labels: [...frame.labels, ...p.axis.labels],
     hits: sorted.map((q) => ({ x: x(q.x), y: frame.y(q.y), title: 'Point', rows: [{ label: 'x', value: format(q.x) }, { label: 'y', value: format(q.y) }], datum: q })),
-    table: { columns: ['x', 'y'], rows: sorted.map((q) => [format(q.x), format(q.y)]) },
+    table: { columns: [props.xLabel ?? 'x', props.yLabel ?? 'y'], rows: sorted.map((q) => [format(q.x), format(q.y)]) },
     summary: describe(props.label, p.points.length, 'point', `, drawn as ${count} density contours`),
   };
 }
@@ -282,9 +345,11 @@ function buildParallel(props: ParallelProps, ctx: BuildContext): Scene {
     const px = xs(i);
     marks.push(axisLine([px, plot.top, px, plot.bottom]));
     labels.push({ x: px, y: 2, text: key, anchor: 'middle', baseline: 'top', kind: 'label' });
-    for (const v of ticks(scales[i].domain, 4)) {
+    const values = ticks(scales[i].domain, 4);
+    const write = props.formatValue ?? axisFormat(values);
+    for (const v of values) {
       marks.push(axisLine([px - 3, scales[i](v), px, scales[i](v)]));
-      labels.push({ x: px - 5, y: scales[i](v), text: format(v), anchor: 'end', baseline: 'middle' });
+      labels.push({ x: px - 5, y: scales[i](v), text: write(v), anchor: 'end', baseline: 'middle' });
     }
   });
   const hits: Hit[] = [];
@@ -313,7 +378,7 @@ function buildParallel(props: ParallelProps, ctx: BuildContext): Scene {
   };
 }
 
-export const scatterDef: ChartDef<ScatterProps> = { name: 'ScatterChart', build: buildScatter, defaultHeight: 300 };
+export const scatterDef: ChartDef<ScatterProps> = /* @__PURE__ */ faceted({ name: 'ScatterChart', build: buildScatter, defaultHeight: 300 });
 export const hexbinDef: ChartDef<HexbinProps> = { name: 'Hexbin', build: buildHexbin, defaultHeight: 300 };
 export const contourDef: ChartDef<ContourProps> = { name: 'ContourPlot', build: buildContour, defaultHeight: 300 };
 export const parallelDef: ChartDef<ParallelProps> = { name: 'ParallelCoordinates', build: buildParallel, defaultHeight: 300 };

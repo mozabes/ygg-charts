@@ -74,6 +74,13 @@ body {
 .chart-card .yggc {
   text-align: left;
 }
+.chart-body {
+  padding-top: 1.25rem;
+}
+/* Cards have an outline outside their edge, so they need more room between them than their gap says. */
+.feature-list {
+  gap: 2.75rem;
+}
 .studio-stage {
   min-width: 0;
 }

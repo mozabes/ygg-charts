@@ -1,10 +1,10 @@
-/** Treemap, sunburst, Sankey, chord and force graph. */
+/** Treemap, sunburst, icicle, tree, Sankey, chord and force graph. */
 import { emptyScene } from '../core/frame';
-import { formatNumber, sum, unique, maxOf, minOf } from '../core/math';
+import { formatNumber, num, sum, unique, maxOf, minOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import { arcBand, arcPoints, bandOutline, cubic } from '../marks/geometry';
 import type { Mark } from '../marks/types';
-import { describe, seriesColor } from './shared';
+import { describe, percent, rimLabel, rimRoom, seriesColor } from './shared';
 
 const TAU = Math.PI * 2;
 
@@ -35,6 +35,17 @@ function size(node: TreeNode, path: string): Sized {
 
 const roots = (props: TreeProps) => (props.data ?? []).map((n) => size(n, '')).filter((n) => n.value > 0).sort((a, b) => b.value - a.value);
 
+/** Areas and angles can't be negative. */
+function treeWarnings(props: TreeProps): string[] | undefined {
+  let lost = 0;
+  const visit = (n: TreeNode) => {
+    if (n.children?.length) n.children.forEach(visit);
+    else if (typeof n.value === 'number' && n.value < 0) lost++;
+  };
+  (props.data ?? []).forEach(visit);
+  return lost ? [`${lost} negative value${lost === 1 ? ' is' : 's are'} left out: an area can't be negative.`] : undefined;
+}
+
 type Box = [number, number, number, number];
 
 /** Squarified layout: fill rows along the shorter side, keeping rectangles close to square. */
@@ -46,13 +57,19 @@ export function squarify(values: number[], [x, y, w, h]: Box): Box[] {
   let i = 0;
   while (i < areas.length) {
     const side = Math.max(1e-6, Math.min(w, h));
-    const worst = (row: number[]) => {
-      const s = sum(row);
-      return Math.max((side * side * maxOf(row)) / (s * s), (s * s) / (side * side * minOf(row)));
-    };
     const row = [areas[i++]];
-    while (i < areas.length && worst([...row, areas[i]]) <= worst(row)) row.push(areas[i++]);
-    const thickness = sum(row) / side;
+    let [total, low, high] = [row[0], row[0], row[0]];
+    const worst = (s: number, lo: number, hi: number) => Math.max((side * side * hi) / (s * s), (s * s) / (side * side * lo));
+    while (i < areas.length) {
+      const next = areas[i];
+      if (worst(total + next, Math.min(low, next), Math.max(high, next)) > worst(total, low, high)) break;
+      row.push(next);
+      total += next;
+      low = Math.min(low, next);
+      high = Math.max(high, next);
+      i++;
+    }
+    const thickness = total / side;
     let along = 0;
     for (const area of row) {
       const length = area / thickness;
@@ -81,24 +98,24 @@ function buildTreemap(props: TreeProps, ctx: BuildContext): Scene {
   const marks: Mark[] = [];
   const labels: Label[] = [];
   const hits: Hit[] = [];
-  const leaf = (n: Sized, [x, y, w, h]: Box, series: number, depth: number) => {
+  const leaf = (n: Sized, [x, y, w, h]: Box, series: number) => {
     const bw = Math.max(0.5, w - 2);
     const bh = Math.max(0.5, h - 2);
-    marks.push({ type: 'rect', x: x + 1, y: y + 1, w: bw, h: bh, radius: ctx.metrics.radius / 2, fill: seriesColor(series), opacity: depth % 2 ? 0.72 : 0.92, series, pattern: 'auto', value: n.value / total, key: n.path });
+    marks.push({ type: 'rect', x: x + 1, y: y + 1, w: bw, h: bh, radius: ctx.metrics.radius / 2, fill: seriesColor(series), opacity: 0.9, series, pattern: 'auto', value: n.value / total, key: n.path });
     if (bw > ctx.metrics.measure(n.node.label) + 12 && bh > ctx.metrics.fontSize + 8) {
       labels.push({ x: x + 5, y: y + 5, text: n.node.label, anchor: 'start', baseline: 'top', kind: 'label', inverted: true });
     }
     hits.push({ x: x + w / 2, y: y + h / 2, box: [x + 1, y + 1, bw, bh], title: n.path, rows: [{ label: `${Math.round((n.value / total) * 100)}%`, value: format(n.value), color: seriesColor(series) }], datum: n.node });
   };
-  const place = (nodes: Sized[], box: Box, series: number | null, depth: number) => {
+  const place = (nodes: Sized[], box: Box, series: number | null) => {
     squarify(nodes.map((n) => n.value), box).forEach((cell, i) => {
       const n = nodes[i];
       const s = series ?? i;
-      if (n.children.length && cell[2] > 24 && cell[3] > 24) place(n.children, cell, s, depth + 1);
-      else leaf(n, cell, s, depth + i);
+      if (n.children.length && cell[2] > 24 && cell[3] > 24) place(n.children, cell, s);
+      else leaf(n, cell, s);
     });
   };
-  place(top, [0, 0, ctx.width, ctx.height], null, 0);
+  place(top, [0, 0, ctx.width, ctx.height], null);
   return {
     marks,
     labels,
@@ -106,6 +123,7 @@ function buildTreemap(props: TreeProps, ctx: BuildContext): Scene {
     legend: top.some((n) => n.children.length) ? top.map((n, i) => ({ label: n.node.label, color: seriesColor(i), pattern: 'auto' })) : undefined,
     table: { columns: ['Item', 'Value'], rows: treeRows(top, format) },
     summary: describe(props.label, hits.length, 'rectangle', `, total ${format(total)}`),
+    warnings: treeWarnings(props),
   };
 }
 
@@ -149,6 +167,120 @@ function buildSunburst(props: TreeProps, ctx: BuildContext): Scene {
     hits,
     table: { columns: ['Item', 'Value'], rows: treeRows(top, format) },
     summary: describe(props.label, hits.length, 'segment', ` over ${depth} levels`),
+    warnings: treeWarnings(props),
+  };
+}
+
+function buildIcicle(props: TreeProps, ctx: BuildContext): Scene {
+  const top = roots(props);
+  if (!top.length) return emptyScene(`${props.label}. No data.`);
+  const format = props.formatValue ?? formatNumber;
+  const total = sum(top.map((n) => n.value));
+  const depthOf = (n: Sized): number => 1 + maxOf([0, ...n.children.map(depthOf)]);
+  const depth = maxOf(top.map(depthOf));
+  const h = ctx.height / depth;
+  const marks: Mark[] = [];
+  const labels: Label[] = [];
+  const hits: Hit[] = [];
+  const place = (nodes: Sized[], from: number, level: number, series: number | null) => {
+    let x = from;
+    nodes.forEach((n, i) => {
+      const w = (n.value / total) * ctx.width;
+      const s = series ?? i;
+      const box: Box = [x + 0.5, level * h + 0.5, Math.max(0.5, w - 1), Math.max(0.5, h - 1)];
+      marks.push({ type: 'rect', x: box[0], y: box[1], w: box[2], h: box[3], radius: Math.min(ctx.metrics.radius / 2, w / 4), fill: seriesColor(s), opacity: Math.max(0.35, 1 - level * 0.16), series: s, pattern: level ? 'none' : 'auto', value: n.value / total, key: n.path });
+      if (w > 34 && h > ctx.metrics.fontSize + 4) labels.push({ x: x + 5, y: level * h + h / 2, text: n.node.label, anchor: 'start', baseline: 'middle', kind: 'label', inverted: true, maxWidth: w - 10 });
+      hits.push({ x: x + w / 2, y: level * h + h / 2, box, title: n.path, rows: [{ label: percent(n.value / total), value: format(n.value), color: seriesColor(s) }], datum: n.node });
+      place(n.children, x, level + 1, s);
+      x += w;
+    });
+  };
+  place(top, 0, 0, null);
+  return {
+    marks,
+    labels,
+    hits,
+    table: { columns: ['Item', 'Value'], rows: treeRows(top, format) },
+    summary: describe(props.label, hits.length, 'block', ` over ${depth} levels, total ${format(total)}`),
+    warnings: treeWarnings(props),
+  };
+}
+
+/* ---- tree diagram ---- */
+
+export interface TreeDiagramProps extends CommonProps {
+  /** Nested `{ label, children }`. Values aren't needed. */
+  data: TreeNode[];
+}
+
+const leavesOf = (nodes: TreeNode[]): number => nodes.reduce((n, c) => n + (c.children?.length ? leavesOf(c.children) : 1), 0);
+
+interface Placed {
+  node: TreeNode;
+  path: string;
+  level: number;
+  series: number;
+  /** Row, counted in leaves from the top. A parent sits midway between its first and last child. */
+  at: number;
+  parent: Placed | null;
+}
+
+function buildTreeDiagram(props: TreeDiagramProps, ctx: BuildContext): Scene {
+  const data = props.data ?? [];
+  if (!data.length) return emptyScene(`${props.label}. No data.`);
+  const placed: Placed[] = [];
+  let leaf = 0;
+  // With one root, its children are the branches that get a colour each.
+  const branching = data.length > 1 ? 0 : 1;
+  const visit = (node: TreeNode, level: number, series: number, parent: Placed | null): Placed => {
+    const me: Placed = { node, level, series, parent, at: 0, path: parent ? `${parent.path} / ${node.label}` : node.label };
+    placed.push(me);
+    const children = (node.children ?? []).map((c, i) => visit(c, level + 1, level + 1 === branching ? i : series, me));
+    me.at = children.length ? (children[0].at + children[children.length - 1].at) / 2 : leaf++;
+    return me;
+  };
+  data.forEach((n, i) => visit(n, 0, branching ? 0 : i, null));
+  const levels = maxOf(placed.map((p) => p.level)) + 1;
+  const right = Math.min(ctx.width * 0.4, maxOf(placed.filter((p) => p.level === levels - 1).map((p) => ctx.metrics.measure(p.node.label))) + 16);
+  const r = 4;
+  const step = ctx.height / Math.max(1, leaf);
+  const column = (ctx.width - right - r - 2) / Math.max(1, levels - 1);
+  const x = (p: Placed) => r + 2 + p.level * column;
+  const y = (p: Placed) => step * (p.at + 0.5);
+  const crowded = step < ctx.metrics.fontSize + 1;
+  const marks: Mark[] = [];
+  const labels: Label[] = [];
+  for (const p of placed) {
+    if (!p.parent) continue;
+    const [x0, y0, x1, y1] = [x(p.parent), y(p.parent), x(p), y(p)];
+    marks.push({ type: 'line', points: cubic(x0, y0, (x0 + x1) / 2, y0, (x0 + x1) / 2, y1, x1, y1, 16), width: 1.5, stroke: seriesColor(p.series), series: p.series, opacity: 0.6, key: `l${p.path}` });
+  }
+  const hits: Hit[] = placed.map((p) => {
+    const parent = Boolean(p.node.children?.length);
+    marks.push({ type: 'point', x: x(p), y: y(p), r, fill: parent ? seriesColor(p.series) : 'surface', stroke: seriesColor(p.series), strokeWidth: 1.5, series: p.series, key: p.path });
+    if (!crowded || parent) {
+      labels.push(
+        parent
+          ? { x: x(p) + (p.level ? 0 : -r), y: y(p) - r - 3, text: p.node.label, anchor: p.level ? 'middle' : 'start', baseline: 'bottom', kind: 'label', inverted: true, maxWidth: column * (p.level ? 0.8 : 0.55) }
+          : { x: x(p) + r + 5, y: y(p), text: p.node.label, anchor: 'start', baseline: 'middle', kind: 'label', maxWidth: Math.max(right, column) - r - 5 },
+      );
+    }
+    return {
+      x: x(p),
+      y: y(p),
+      radius: r,
+      title: p.path,
+      rows: [parent ? { label: 'Below it', value: String(leavesOf(p.node.children!)), color: seriesColor(p.series) } : { label: 'Level', value: String(p.level + 1), color: seriesColor(p.series) }],
+      datum: p.node,
+    };
+  });
+  return {
+    marks,
+    labels,
+    hits,
+    table: { columns: ['Item', 'Under'], rows: placed.map((p) => [p.node.label, p.parent?.path ?? '—']) },
+    summary: describe(props.label, placed.length, 'item', ` over ${levels} level${levels === 1 ? '' : 's'}`),
+    warnings: crowded ? [`${leaf} rows don't fit in ${Math.round(ctx.height)} pixels, so the ends of branches are unnamed. Give a larger \`height\`.`] : undefined,
   };
 }
 
@@ -168,6 +300,17 @@ export interface FlowProps extends CommonProps {
 const validLinks = (data: Link[] | undefined) => (data ?? []).filter((l) => l.value > 0 && l.source !== l.target);
 const linkTable = (links: Link[], format: (v: number) => string) => ({ columns: ['From', 'To', 'Value'], rows: links.map((l) => [l.source, l.target, format(l.value)]) });
 
+/** Links that can't be drawn, by reason. */
+function linkWarnings(data: Link[] | undefined): string[] {
+  const all = data ?? [];
+  const self = all.filter((l) => l.source === l.target).length;
+  const none = all.filter((l) => l.source !== l.target && !(l.value > 0)).length;
+  return [
+    ...(self ? [`${self} link${self === 1 ? ' goes' : 's go'} from a node to itself and ${self === 1 ? 'is' : 'are'} left out.`] : []),
+    ...(none ? [`${none} link${none === 1 ? ' has' : 's have'} no positive value and ${none === 1 ? 'is' : 'are'} left out.`] : []),
+  ];
+}
+
 function buildSankey(props: FlowProps, ctx: BuildContext): Scene {
   const links = validLinks(props.data);
   if (!links.length) return emptyScene(`${props.label}. No data.`);
@@ -186,6 +329,10 @@ function buildSankey(props: FlowProps, ctx: BuildContext): Scene {
     }
     if (!moved) break;
   }
+  const warnings = linkWarnings(props.data);
+  // A flow that doesn't move right is part of a loop.
+  const back = links.filter((l) => column.get(l.target)! <= column.get(l.source)!);
+  if (back.length) warnings.push(`The flows loop (${back.slice(0, 2).map((l) => `${l.source} to ${l.target}`).join(', ')}), so some run backwards and are hard to read. A Sankey needs flows that only go forward; a ChordDiagram shows loops.`);
   const columns = maxOf(column.values()) + 1;
   const nodes = new Map(
     names.map((name, i) => {
@@ -238,14 +385,18 @@ function buildSankey(props: FlowProps, ctx: BuildContext): Scene {
     marks.push({ type: 'band', top, bottom, fill: seriesColor(a.i), opacity: 0.4, series: a.i, key: `${l.source}>${l.target}` });
     hits.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + t / 2, polygon: bandOutline(top, bottom), title: `${l.source} to ${l.target}`, rows: [{ label: 'Flow', value: format(l.value), color: seriesColor(a.i) }], datum: l });
   }
+  // Between the last two columns, names come from both sides and share the room.
+  const room = columns > 1 ? (ctx.width - w) / (columns - 1) - w - 10 : ctx.width - w - 5;
+  const longest = (c: number) => Math.max(0, maxOf((byColumn[c] ?? []).map((n) => ctx.metrics.measure(n.name))));
+  const tight = columns > 1 && longest(columns - 2) + longest(columns - 1) + 10 > room;
   for (const n of nodes.values()) {
     const left = x(n.column);
     marks.push({ type: 'rect', x: left, y: n.y, w, h: Math.max(1, n.h), fill: seriesColor(n.i), series: n.i, key: n.name });
     const last = n.column === columns - 1;
-    labels.push({ x: last ? left - 5 : left + w + 5, y: n.y + n.h / 2, text: n.name, anchor: last ? 'end' : 'start', baseline: 'middle', kind: 'label', inverted: true });
+    labels.push({ x: last ? left - 5 : left + w + 5, y: n.y + n.h / 2, text: n.name, anchor: last ? 'end' : 'start', baseline: 'middle', kind: 'label', inverted: true, maxWidth: Math.max(12, tight && n.column >= columns - 2 ? room / 2 - 5 : room) });
     hits.push({ x: left + w / 2, y: n.y + n.h / 2, box: [left, n.y, w, Math.max(1, n.h)], title: n.name, rows: [{ label: 'Total', value: format(n.value), color: seriesColor(n.i) }], datum: n.name });
   }
-  return { marks, labels, hits, table: linkTable(links, format), summary: describe(props.label, links.length, 'flow', ` between ${names.length} points`) };
+  return { marks, labels, hits, table: linkTable(links, format), summary: describe(props.label, links.length, 'flow', ` between ${names.length} points`), warnings };
 }
 
 function buildChord(props: FlowProps, ctx: BuildContext): Scene {
@@ -253,13 +404,18 @@ function buildChord(props: FlowProps, ctx: BuildContext): Scene {
   if (!links.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const names = unique(links.flatMap((l) => [l.source, l.target]));
-  const totals = names.map((n) => sum(links.filter((l) => l.source === n || l.target === n).map((l) => l.value)));
+  const position = new Map(names.map((n, i) => [n, i]));
+  const totals = names.map(() => 0);
+  for (const l of links) {
+    totals[position.get(l.source)!] += l.value;
+    totals[position.get(l.target)!] += l.value;
+  }
   const all = sum(totals);
   const gap = 0.04;
   const unit = (TAU - gap * names.length) / all;
   const cx = ctx.width / 2;
   const cy = ctx.height / 2;
-  const radius = Math.max(16, Math.min(cx - maxOf(names.map((n) => ctx.metrics.measure(n))) - 8, cy - ctx.metrics.fontSize - 10));
+  const radius = Math.max(16, Math.min(cx - rimRoom(names, ctx) - 8, cy - ctx.metrics.fontSize - 10));
   const inner = radius - 10;
   const marks: Mark[] = [];
   const labels: Label[] = [];
@@ -272,7 +428,7 @@ function buildChord(props: FlowProps, ctx: BuildContext): Scene {
     const arc = arcBand(cx, cy, inner, radius, angle, angle + sweep);
     marks.push({ type: 'band', ...arc, fill: seriesColor(i), series: i, pattern: 'auto', key: name });
     const mid = angle + sweep / 2;
-    labels.push({ x: cx + (radius + 6) * Math.cos(mid), y: cy + (radius + 6) * Math.sin(mid), text: name, anchor: Math.abs(Math.cos(mid)) < 0.3 ? 'middle' : Math.cos(mid) > 0 ? 'start' : 'end', baseline: Math.sin(mid) < -0.8 ? 'bottom' : Math.sin(mid) > 0.8 ? 'top' : 'middle', kind: 'label' });
+    labels.push(rimLabel(cx, cy, radius + 6, mid, name, ctx));
     hits.push({ x: cx + radius * Math.cos(mid), y: cy + radius * Math.sin(mid), polygon: bandOutline(arc.top, arc.bottom), title: name, rows: [{ label: 'Total', value: format(totals[i]), color: seriesColor(i) }], datum: name });
     angle += sweep + gap;
   });
@@ -283,8 +439,8 @@ function buildChord(props: FlowProps, ctx: BuildContext): Scene {
     return cubic(x0, y0, (x0 + cx * 2) / 3, (y0 + cy * 2) / 3, (x1 + cx * 2) / 3, (y1 + cy * 2) / 3, x1, y1, 20);
   };
   for (const l of links) {
-    const a = names.indexOf(l.source);
-    const b = names.indexOf(l.target);
+    const a = position.get(l.source)!;
+    const b = position.get(l.target)!;
     const sweep = l.value * unit;
     const a0 = cursor[a];
     const b0 = cursor[b];
@@ -301,7 +457,7 @@ function buildChord(props: FlowProps, ctx: BuildContext): Scene {
     const mid = a0 + sweep / 2;
     hits.push({ x: cx + inner * 0.8 * Math.cos(mid), y: cy + inner * 0.8 * Math.sin(mid), polygon: outline, title: `${l.source} to ${l.target}`, rows: [{ label: 'Flow', value: format(l.value), color: seriesColor(a) }], datum: l });
   }
-  return { marks, labels, hits, table: linkTable(links, format), summary: describe(props.label, links.length, 'connection', ` between ${names.length} groups`) };
+  return { marks, labels, hits, table: linkTable(links, format), summary: describe(props.label, links.length, 'connection', ` between ${names.length} groups`), warnings: linkWarnings(props.data) };
 }
 
 /* ---- force graph ---- */
@@ -385,20 +541,36 @@ function buildForce(props: GraphProps, ctx: BuildContext): Scene {
     return hi === lo ? size / 2 : pad + ((v - lo) / (hi - lo)) * (size - pad * 2);
   };
   const at = pos.map(([x, y]) => [fit(x, xs, ctx.width), fit(y, ys, ctx.height)]);
-  const degree = ids.map((_, i) => edges.filter(([a, b]) => a === i || b === i).length);
+  const degree = ids.map(() => 0);
+  for (const [a, b] of edges) {
+    degree[a]++;
+    degree[b]++;
+  }
   const groupsList = unique(ids.map((id) => info.get(id)?.group ?? ''));
-  const marks: Mark[] = links.map((_, i) => ({ type: 'line', points: [...at[edges[i][0]], ...at[edges[i][1]]], width: Math.min(5, 0.75 + Math.sqrt(links[i].value || 1) * 0.4), stroke: 'muted', opacity: 0.5 }));
+  const groupOf = new Map(groupsList.map((g, i) => [g, i]));
+  const marks: Mark[] = links.map((_, i) => ({ type: 'line', points: [...at[edges[i][0]], ...at[edges[i][1]]], width: Math.min(5, 0.75 + Math.sqrt(Math.max(0, num(links[i].value) ?? 1) || 1) * 0.4), stroke: 'muted', opacity: 0.5 }));
   const labels: Label[] = [];
-  const maxDegree = Math.max(1, ...degree);
+  const wanted: { weight: number; label: Label }[] = [];
+  const maxDegree = Math.max(1, maxOf(degree));
   const threshold = props.allLabels || ids.length <= 20 ? 0 : [...degree].sort((a, b) => b - a)[11] ?? 0;
   const hits: Hit[] = ids.map((id, i) => {
     const node = info.get(id);
-    const g = groupsList.indexOf(node?.group ?? '');
-    const r = 3 + Math.sqrt(node?.value ?? degree[i]) * (node?.value ? 1 : 2);
+    const g = groupOf.get(node?.group ?? '')!;
+    const r = 3 + Math.sqrt(Math.max(0, node?.value ?? degree[i])) * (node?.value ? 1 : 2);
     marks.push({ type: 'point', x: at[i][0], y: at[i][1], r: Math.min(18, r), fill: seriesColor(g), stroke: 'surface', strokeWidth: 1.5, series: g, value: degree[i] / maxDegree, key: id });
-    if (degree[i] >= threshold) labels.push({ x: at[i][0], y: at[i][1] + Math.min(18, r) + 2, text: id, anchor: 'middle', baseline: 'top', kind: 'label' });
+    if (degree[i] >= threshold) wanted.push({ weight: degree[i], label: { x: at[i][0], y: at[i][1] + Math.min(18, r) + 2, text: id, anchor: 'middle', baseline: 'top', kind: 'label', maxWidth: 120 } });
     return { x: at[i][0], y: at[i][1], radius: Math.min(18, r), title: id, rows: [{ label: 'Links', value: String(degree[i]) }, ...(node?.group ? [{ label: 'Group', value: node.group, color: seriesColor(g) }] : [])], datum: node ?? { id } };
   });
+  // The best connected nodes keep their names where two would overlap; the rest are in the readout.
+  const taken: number[][] = [];
+  for (const { label } of wanted.sort((a, b) => b.weight - a.weight)) {
+    const half = Math.min(120, ctx.metrics.measure(label.text)) / 2 + 2;
+    const cx = Math.max(half, Math.min(ctx.width - half, label.x));
+    const box = [cx - half, label.y, cx + half, label.y + ctx.metrics.fontSize + 1];
+    if (!props.allLabels && taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
+    taken.push(box);
+    labels.push(label);
+  }
   return {
     marks,
     labels,
@@ -414,3 +586,12 @@ export const sunburstDef: ChartDef<TreeProps> = { name: 'Sunburst', build: build
 export const sankeyDef: ChartDef<FlowProps> = { name: 'Sankey', build: buildSankey, defaultHeight: 320 };
 export const chordDef: ChartDef<FlowProps> = { name: 'ChordDiagram', build: buildChord, defaultHeight: (w) => Math.min(w, 360) };
 export const forceDef: ChartDef<GraphProps> = { name: 'ForceGraph', build: buildForce, defaultHeight: 340 };
+export const icicleDef: ChartDef<TreeProps> = {
+  name: 'IcicleChart',
+  build: buildIcicle,
+  defaultHeight: (_w, p) => {
+    const deep = (nodes: TreeNode[]): number => (nodes.length ? 1 + maxOf(nodes.map((n) => deep(n.children ?? []))) : 0);
+    return Math.max(120, deep(p.data ?? []) * 46);
+  },
+};
+export const treeDef: ChartDef<TreeDiagramProps> = { name: 'TreeDiagram', build: buildTreeDiagram, defaultHeight: (_w, p) => Math.max(160, leavesOf(p.data ?? []) * 26) };

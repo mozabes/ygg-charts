@@ -2,83 +2,108 @@
 import { lineDef, areaDef, streamDef } from '../charts/line';
 import { barDef, lollipopDef, waterfallDef, histogramDef, sparklineDef } from '../charts/bar';
 import { scatterDef, hexbinDef, contourDef, parallelDef } from '../charts/points';
-import { boxDef, violinDef, beeswarmDef, densityDef } from '../charts/distribution';
+import { boxDef, violinDef, beeswarmDef, densityDef, ridgelineDef, cumulativeDef } from '../charts/distribution';
 import { dumbbellDef, slopeDef, bulletDef } from '../charts/compare';
 import { calendarDef, matrixDef, timelineDef, candlestickDef } from '../charts/time';
 import { donutDef, roseDef, ringsDef, gaugeDef, radarDef } from '../charts/radial';
-import { treemapDef, sunburstDef, sankeyDef, chordDef, forceDef } from '../charts/hierarchy';
+import { treemapDef, sunburstDef, icicleDef, treeDef, sankeyDef, chordDef, forceDef } from '../charts/hierarchy';
 import { surfaceDef, cloudDef } from '../charts/space';
+import { funnelDef, marimekkoDef, waffleDef, divergingDef } from '../charts/parts';
+import { bumpDef, intervalDef } from '../charts/rank';
+import { mapDef } from '../charts/map';
 import { createChart } from './createChart';
 
 export { createChart, type HostProps } from './createChart';
 
 /** Values over an ordered x: dates, numbers or categories. Gaps stay gaps. */
-export const LineChart = createChart(lineDef);
+export const LineChart = /* @__PURE__ */ createChart(lineDef);
 /** Filled series, overlaid or stacked. */
-export const AreaChart = createChart(areaDef);
+export const AreaChart = /* @__PURE__ */ createChart(areaDef);
 /** A stacked area centred on the middle, for shifting mixes. */
-export const Streamgraph = createChart(streamDef);
+export const Streamgraph = /* @__PURE__ */ createChart(streamDef);
 /** Compare categories: single, grouped or stacked, vertical or horizontal. */
-export const BarChart = createChart(barDef);
+export const BarChart = /* @__PURE__ */ createChart(barDef);
 /** A lighter bar chart: a stem and a dot. */
-export const LollipopChart = createChart(lollipopDef);
+export const LollipopChart = /* @__PURE__ */ createChart(lollipopDef);
 /** How a total is built up step by step. */
-export const Waterfall = createChart(waterfallDef);
+export const Waterfall = /* @__PURE__ */ createChart(waterfallDef);
 /** How often numbers fall in each range. */
-export const Histogram = createChart(histogramDef);
+export const Histogram = /* @__PURE__ */ createChart(histogramDef);
 /** A tiny trend for a table cell or stat tile. */
-export const Sparkline = createChart(sparklineDef);
+export const Sparkline = /* @__PURE__ */ createChart(sparklineDef);
 /** Two numbers per item; add `size` for bubbles. */
-export const ScatterChart = createChart(scatterDef);
+export const ScatterChart = /* @__PURE__ */ createChart(scatterDef);
 /** Dense scatter data counted into hexagons. */
-export const Hexbin = createChart(hexbinDef);
+export const Hexbin = /* @__PURE__ */ createChart(hexbinDef);
 /** Density of points as contour bands. */
-export const ContourPlot = createChart(contourDef);
+export const ContourPlot = /* @__PURE__ */ createChart(contourDef);
 /** Many measures per item, one axis each. */
-export const ParallelCoordinates = createChart(parallelDef);
+export const ParallelCoordinates = /* @__PURE__ */ createChart(parallelDef);
 /** Median, middle half and outliers per group. */
-export const BoxPlot = createChart(boxDef);
+export const BoxPlot = /* @__PURE__ */ createChart(boxDef);
 /** The shape of each group\u2019s distribution. */
-export const ViolinPlot = createChart(violinDef);
+export const ViolinPlot = /* @__PURE__ */ createChart(violinDef);
 /** Every value as a dot, without overlap. */
-export const Beeswarm = createChart(beeswarmDef);
+export const Beeswarm = /* @__PURE__ */ createChart(beeswarmDef);
 /** Smoothed distribution curves. */
-export const DensityPlot = createChart(densityDef);
+export const DensityPlot = /* @__PURE__ */ createChart(densityDef);
 /** The gap between two values per row. */
-export const DumbbellChart = createChart(dumbbellDef);
+export const DumbbellChart = /* @__PURE__ */ createChart(dumbbellDef);
 /** Change between two moments. */
-export const SlopeChart = createChart(slopeDef);
+export const SlopeChart = /* @__PURE__ */ createChart(slopeDef);
 /** A value against a target and bands. */
-export const BulletChart = createChart(bulletDef);
+export const BulletChart = /* @__PURE__ */ createChart(bulletDef);
 /** One cell per day, shaded by value. */
-export const CalendarHeatmap = createChart(calendarDef);
+export const CalendarHeatmap = /* @__PURE__ */ createChart(calendarDef);
 /** A value for every pair of two categories. */
-export const MatrixHeatmap = createChart(matrixDef);
+export const MatrixHeatmap = /* @__PURE__ */ createChart(matrixDef);
 /** Spans of time in lanes (Gantt). */
-export const Timeline = createChart(timelineDef);
+export const Timeline = /* @__PURE__ */ createChart(timelineDef);
 /** Open, high, low and close per period. */
-export const Candlestick = createChart(candlestickDef);
+export const Candlestick = /* @__PURE__ */ createChart(candlestickDef);
 /** Parts of a whole; `hole={0}` for a pie. */
-export const DonutChart = createChart(donutDef);
+export const DonutChart = /* @__PURE__ */ createChart(donutDef);
 /** Polar area chart: petals whose area is the value. */
-export const RoseChart = createChart(roseDef);
+export const RoseChart = /* @__PURE__ */ createChart(roseDef);
 /** Several progress values as concentric rings. */
-export const ProgressRings = createChart(ringsDef);
+export const ProgressRings = /* @__PURE__ */ createChart(ringsDef);
 /** One value on a dial. */
-export const Gauge = createChart(gaugeDef);
+export const Gauge = /* @__PURE__ */ createChart(gaugeDef);
 /** Several measures as a shape. */
-export const RadarChart = createChart(radarDef);
+export const RadarChart = /* @__PURE__ */ createChart(radarDef);
 /** Nested parts as rectangles. */
-export const Treemap = createChart(treemapDef);
+export const Treemap = /* @__PURE__ */ createChart(treemapDef);
 /** Nested parts as rings. */
-export const Sunburst = createChart(sunburstDef);
+export const Sunburst = /* @__PURE__ */ createChart(sunburstDef);
 /** Flows between stages. */
-export const Sankey = createChart(sankeyDef);
+export const Sankey = /* @__PURE__ */ createChart(sankeyDef);
 /** Flows among the same set of groups. */
-export const ChordDiagram = createChart(chordDef);
+export const ChordDiagram = /* @__PURE__ */ createChart(chordDef);
 /** A network of nodes and links. */
-export const ForceGraph = createChart(forceDef);
+export const ForceGraph = /* @__PURE__ */ createChart(forceDef);
 /** A 3D surface from a grid of heights. */
-export const SurfacePlot = createChart(surfaceDef);
+export const SurfacePlot = /* @__PURE__ */ createChart(surfaceDef);
 /** A 3D scatter you can turn. */
-export const PointCloud = createChart(cloudDef);
+export const PointCloud = /* @__PURE__ */ createChart(cloudDef);
+/** How many are left at each stage. */
+export const FunnelChart = /* @__PURE__ */ createChart(funnelDef);
+/** Shares within columns whose width is their own share. */
+export const MarimekkoChart = /* @__PURE__ */ createChart(marimekkoDef);
+/** A hundred squares, one for each percent. */
+export const WaffleChart = /* @__PURE__ */ createChart(waffleDef);
+/** Bars that grow both ways from the middle: surveys and population pyramids. */
+export const DivergingBar = /* @__PURE__ */ createChart(divergingDef);
+/** How rankings change over time. */
+export const BumpChart = /* @__PURE__ */ createChart(bumpDef);
+/** An estimate and its range per row. */
+export const IntervalPlot = /* @__PURE__ */ createChart(intervalDef);
+/** Many distributions, one above another. */
+export const RidgelinePlot = /* @__PURE__ */ createChart(ridgelineDef);
+/** The share of values at or below each point. */
+export const CumulativePlot = /* @__PURE__ */ createChart(cumulativeDef);
+/** Nested parts as layers of blocks, as in a flame graph. */
+export const IcicleChart = /* @__PURE__ */ createChart(icicleDef);
+/** What sits under what. */
+export const TreeDiagram = /* @__PURE__ */ createChart(treeDef);
+/** Regions shaded by value, from your own GeoJSON. */
+export const MapChart = /* @__PURE__ */ createChart(mapDef);

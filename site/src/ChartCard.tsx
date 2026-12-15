@@ -20,7 +20,7 @@ export function ChartCard({ sample, height, footer, linked = false }: { sample: 
         <Heading level={3} size="large">{linked ? <Link href={`/charts/${sample.id}`} variant="muted">{sample.name}</Link> : sample.name}</Heading>
         <Text size="small" tone="muted" className="note">{sample.note}</Text>
       </Stack>
-      <Stack grow justify="center">
+      <Stack grow justify="center" className="chart-body">
         <Live sample={sample} height={own} />
       </Stack>
     </Card>

@@ -54,8 +54,8 @@ export function Agents() {
             {block('sh', 'npx --no-install ygg-charts init')}
           </Section>
           <Section title="Command line" rule>
-            {block('sh', 'ygg-charts search budget running total   # which chart?\nygg-charts docs Waterfall                # props and examples\nygg-charts check spec.json               # does the data fit?')}
-            <Text>The check runs the real layout with no browser. It reports unknown props and missing keys, then prints the summary a screen reader would hear and the data as the chart read it.</Text>
+            {block('sh', 'ygg-charts docs                             # every chart, one line each\nygg-charts docs Waterfall                   # props and examples\nygg-charts check spec.json                  # does the data fit?\nygg-charts render spec.json -o chart.png    # what does it look like?')}
+            <Text>The check runs the real layout with no browser. It reports unknown props, missing keys, and anything the chart would drop, add together or misread, then prints the summary a screen reader would hear and the data as the chart read it.</Text>
           </Section>
           <Section title="Let a model draw" rule>
             <Text>Accept a chart as JSON, check it, send the problems back to the model, and draw it once it passes. A spec is data only, so it cannot run code.</Text>

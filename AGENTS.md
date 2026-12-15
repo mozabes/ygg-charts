@@ -10,9 +10,10 @@ The package installs a `ygg-charts` command. Run it with `npx --no-install` (or 
 
 | Step | Command |
 |---|---|
-| Pick a chart | `ygg-charts search <what you want to show>`, or `ygg-charts docs` for all of them |
+| Pick a chart | `ygg-charts docs`: all of them, one line each |
 | Learn its API | `ygg-charts docs BarChart Sankey` |
 | Check the data fits | `ygg-charts check spec.json` |
+| See it | `ygg-charts render spec.json -o chart.png` (PNG needs rsvg-convert, resvg or ImageMagick; `.svg` needs nothing) |
 | Check your code | `tsc --noEmit` |
 
 Read a chart's docs before using it; don't guess props. `ygg-charts init` writes these steps into a
@@ -26,13 +27,31 @@ A chart can be written as JSON: `chart` is its name, the rest are its props.
 { "chart": "BarChart", "label": "Ships built by port", "data": [{ "x": "Lisbon", "y": 78 }] }
 ```
 
-`check` runs the real layout with no browser and prints problems, the summary a screen reader would
-hear, and the data as the chart read it. Read that back: it catches the wrong key, the wrong unit and
-the empty chart that type checking cannot. It does not show what the chart looks like.
+`check` runs the real layout with no browser. An error is a prop or row the chart can't use. A warning is
+something it would drop, add together or show in a misleading way: unknown props, text where numbers belong,
+repeated categories, days that don't exist, zeros on a log scale. Then it prints the summary a screen reader
+would hear and the data as the chart read it. Read that back for the wrong unit, which no check can catch.
 
-In code, `checkSpec(spec)` does the same and `mountSpec(element, spec)` draws it. An app that lets a
-model produce charts should accept specs, check them, and show the errors back to the model. A spec
-is data only: it cannot carry functions, so format values before putting them in.
+`render` draws the same layout as a picture. Look at it when the layout matters: long names, many series, notes.
+
+In code, `checkSpec(spec)` does the same as `check`, `renderSpec(spec)` returns the SVG, and
+`mountSpec(element, spec)` draws it on a page. An app that lets a model produce charts should accept specs,
+check them, and show the errors and warnings back to the model. A spec is data only: it cannot carry functions,
+so use `format` for numbers.
+
+## Props many charts share
+
+| Prop | Example | What it does |
+|---|---|---|
+| `xLabel`, `yLabel` | `"Price (USD)"` | Titles the axes. Give one whenever the unit isn't obvious |
+| `format` | `"USD"`, `"percent"`, `"compact"`, `{ "decimals": 1, "suffix": " km" }` | Writes the numbers. `percent` expects 0.42 for 42% |
+| `annotations` | `[{ "y": 45, "label": "Goal" }, { "x": ["2025-03-01", "2025-03-08"], "label": "Storm" }]` | Reference lines, shaded ranges, and notes where both x and y are given |
+| `low`, `high` | `"low": "p10", "high": "p90"` | A shaded range on lines; error bars on bars and scatters |
+| `yScale` | `"log"` | For values spanning powers of ten |
+| `facet` | `"region"` | One panel per group on shared scales. Better than many colours |
+| `zoom` | `true` | Lets a reader pick a stretch of x |
+
+`ygg-charts docs <Name>` says which of these a chart takes.
 
 ## Rules
 
@@ -40,4 +59,9 @@ is data only: it cannot carry functions, so format values before putting them in
 - Import `@mozabes/ygg-charts/styles` once.
 - Pass a new array when data changes; editing one in place is not noticed.
 - Don't set colours per chart. Theme with `--yggc-*` variables.
-- Dates are `YYYY-MM-DD` strings. A `null` value is a gap, not zero.
+- Dates are `YYYY-MM-DD` strings. With a time of day, `YYYY-MM-DDTHH:mm`: drawn as written, or in UTC when it has an
+  offset. For a reader's local time, convert first and leave the offset off.
+- A `null` value is a gap, not zero. In a stack it breaks the whole stack there; leave the row out to count nothing.
+- Rows that repeat a category are added together, with a warning. Combine them first if you want an average.
+- `MapChart` needs GeoJSON in `shapes`; the library ships no borders. `shapeKey` says which property your ids match.
+- Use one y axis. For two units, draw two charts.

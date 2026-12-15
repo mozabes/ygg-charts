@@ -24,7 +24,7 @@ export function Home() {
       />
       <Container>
         <Stack gap="large" padding="medium">
-          <Grid minColumnWidth="22rem" gap="large">
+          <Grid minColumnWidth="22rem" gap="large" className="feature-list">
             {FEATURED.map((id) => <ChartCard key={id} sample={byId(id)} height={260} linked />)}
           </Grid>
           <Section title="One import, plain data" rule>

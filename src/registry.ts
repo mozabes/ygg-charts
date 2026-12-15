@@ -2,12 +2,15 @@
 import { lineDef, areaDef, streamDef } from './charts/line';
 import { barDef, lollipopDef, waterfallDef, histogramDef, sparklineDef } from './charts/bar';
 import { scatterDef, hexbinDef, contourDef, parallelDef } from './charts/points';
-import { boxDef, violinDef, beeswarmDef, densityDef } from './charts/distribution';
+import { boxDef, violinDef, beeswarmDef, densityDef, ridgelineDef, cumulativeDef } from './charts/distribution';
 import { dumbbellDef, slopeDef, bulletDef } from './charts/compare';
 import { calendarDef, matrixDef, timelineDef, candlestickDef } from './charts/time';
 import { donutDef, roseDef, ringsDef, gaugeDef, radarDef } from './charts/radial';
-import { treemapDef, sunburstDef, sankeyDef, chordDef, forceDef } from './charts/hierarchy';
+import { treemapDef, sunburstDef, icicleDef, treeDef, sankeyDef, chordDef, forceDef } from './charts/hierarchy';
 import { surfaceDef, cloudDef } from './charts/space';
+import { funnelDef, marimekkoDef, waffleDef, divergingDef } from './charts/parts';
+import { bumpDef, intervalDef } from './charts/rank';
+import { mapDef } from './charts/map';
 
 export const charts = {
   LineChart: lineDef,
@@ -45,6 +48,17 @@ export const charts = {
   ForceGraph: forceDef,
   SurfacePlot: surfaceDef,
   PointCloud: cloudDef,
+  FunnelChart: funnelDef,
+  MarimekkoChart: marimekkoDef,
+  WaffleChart: waffleDef,
+  DivergingBar: divergingDef,
+  BumpChart: bumpDef,
+  IntervalPlot: intervalDef,
+  RidgelinePlot: ridgelineDef,
+  CumulativePlot: cumulativeDef,
+  IcicleChart: icicleDef,
+  TreeDiagram: treeDef,
+  MapChart: mapDef,
 };
 
 export type ChartName = keyof typeof charts;

@@ -3,6 +3,7 @@
  * React, Vue, Solid and Svelte wrappers only need to call `mountChart` and `update`.
  */
 import { createCanvasSurface } from '../canvas/surface';
+import { buildScene, chartHeight } from '../core/build';
 import type { ChartDef, CommonProps, Hit, Scene, View3d } from '../core/types';
 import { createGpuSurface, gpuDevice } from '../gpu/surface';
 import { pointInPolygon } from '../marks/geometry';
@@ -48,13 +49,18 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
   const ring = el('div', 'yggc-focus');
   const tip = el('div', 'yggc-tip');
   tip.setAttribute('aria-hidden', 'true');
+  const brush = el('div', 'yggc-brush');
+  brush.hidden = true;
+  const reset = el('button', 'yggc-reset', 'Reset zoom');
+  reset.type = 'button';
+  reset.hidden = true;
   const empty = el('div', 'yggc-empty');
   const live = el('div', 'yggc-sr');
   live.setAttribute('aria-live', 'polite');
   const summary = el('p', 'yggc-sr');
   summary.id = `${id}-summary`;
   const tableHost = el('div', 'yggc-table');
-  plot.append(stage, text, guideX, guideY, ring, tip, empty);
+  plot.append(stage, text, guideX, guideY, brush, ring, tip, empty, reset);
   root.append(legend, plot, summary, live, tableHost);
   container.append(root);
 
@@ -76,6 +82,9 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
   let visible = true;
   let destroyed = false;
   const view: View3d = { yaw: -0.6, pitch: 0.5 };
+  /** The stretch of x picked by zooming, in positions. */
+  let range: [number, number] | null = null;
+  const zoomable = () => Boolean((props as P & { zoom?: boolean }).zoom) && Boolean(scene?.xAxis);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const scheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -231,8 +240,13 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     const hit: Hit | undefined = active >= 0 ? scene!.hits[active] : undefined;
     for (const node of [guideX, guideY, ring, tip]) node.hidden = !hit;
     if (!hit || !scene) return;
+    const panel = scene.panels?.find((p) => active >= p.from && active < p.to);
+    const title = panel ? `${panel.title}, ${hit.title}` : hit.title;
     guideX.hidden = !scene.crosshair;
     guideX.style.left = `${hit.x}px`;
+    // In small multiples the guide stays in its own panel.
+    guideX.style.top = panel ? `${panel.box[1]}px` : '';
+    guideX.style.bottom = panel ? `${height - panel.box[1] - panel.box[3]}px` : '';
     guideY.hidden = scene.crosshair !== 'xy';
     guideY.style.top = `${hit.y}px`;
 
@@ -254,13 +268,13 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
       line.append(el('span', 'yggc-tip-label', row.label), el('strong', undefined, row.value));
       return line;
     });
-    tip.replaceChildren(el('div', 'yggc-tip-title', hit.title), ...rows);
+    tip.replaceChildren(el('div', 'yggc-tip-title', title), ...rows);
     const w = tip.offsetWidth;
     const h = tip.offsetHeight;
     const left = hit.x + 12 + w > width ? hit.x - 12 - w : hit.x + 12;
     tip.style.left = `${Math.max(0, Math.min(width - w, left))}px`;
     tip.style.top = `${Math.max(0, Math.min(height - h, hit.y - h / 2))}px`;
-    if (announce) live.textContent = [hit.title, ...hit.rows.map((r) => `${r.label} ${r.value}`)].join(', ');
+    if (announce) live.textContent = [title, ...hit.rows.map((r) => `${r.label} ${r.value}`)].join(', ');
   };
 
   // Indexes over the scene's hits, built on the first pointer move after a render: a scan of every hit
@@ -285,6 +299,7 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
       if (list) list.push(i);
       else cells.set(key, [i]);
     });
+    if (areas.length && hits[areas[0]].depth !== undefined) areas.sort((a, b) => hits[a].depth! - hits[b].depth!);
     hitIndex = { scene: current, sortedX, cells, areas };
     return hitIndex;
   };
@@ -293,6 +308,12 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     if (!scene) return -1;
     const { hits, crosshair } = scene;
     const index = indexFor(scene);
+    if (crosshair === 'x' && scene.panels) {
+      const panel = scene.panels.find(({ box: [px, py, pw, ph] }) => x >= px && x <= px + pw && y >= py && y <= py + ph);
+      let best = -1;
+      if (panel) for (let i = panel.from; i < panel.to; i++) if (best < 0 || Math.abs(hits[i].x - x) < Math.abs(hits[best].x - x)) best = i;
+      return best;
+    }
     if (crosshair === 'x') {
       if (!hits.length) return -1;
       if (!index.sortedX) {
@@ -347,28 +368,114 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     return [event.clientX - rect.left, event.clientY - rect.top] as const;
   };
 
+  /** Show a stretch of x, or all of it. */
+  const setRange = (next: [number, number] | null) => {
+    range = next;
+    active = -1;
+    render(false);
+    const axis = scene?.xAxis;
+    const ends = next && axis ? ([axis.raw(next[0]), axis.raw(next[1])] as [string | number, string | number]) : null;
+    live.textContent = ends ? `Showing ${ends[0]} to ${ends[1]}` : 'Showing everything';
+    (props as P & { onRangeChange?(range: [string | number, string | number] | null): void }).onRangeChange?.(ends);
+  };
+  /** All of x, while not zoomed. Kept so zooming out knows where to stop. */
+  let full: [number, number] | null = null;
+  const zoomBy = (factor: number) => {
+    const axis = scene?.xAxis;
+    if (!axis || !full) return;
+    const [lo, hi] = range ?? full;
+    const middle = active >= 0 ? axis.invert(scene!.hits[active].x) : (lo + hi) / 2;
+    const next: [number, number] = [Math.max(full[0], middle - (middle - lo) * factor), Math.min(full[1], middle + (hi - middle) * factor)];
+    if (next[0] <= full[0] && next[1] >= full[1]) {
+      if (range) setRange(null);
+    } else if (next[1] - next[0] > (full[1] - full[0]) * 1e-5) setRange(next);
+  };
+  let picking: { from: number; to: number } | null = null;
+  let picked = false;
+  const along = (event: PointerEvent) => {
+    const axis = scene!.xAxis!;
+    return Math.max(axis.left, Math.min(axis.right, position(event)[0]));
+  };
+  const endPick = () => {
+    picking = null;
+    brush.hidden = true;
+  };
+
+  reset.addEventListener('pointerdown', (event) => event.stopPropagation());
+  reset.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setRange(null);
+    plot.focus();
+  });
+  plot.addEventListener('dblclick', () => range && setRange(null));
+
   plot.addEventListener('pointerdown', (event) => {
+    picked = false;
+    if (zoomable() && event.button === 0) {
+      const from = along(event);
+      picking = { from, to: from };
+      plot.setPointerCapture(event.pointerId);
+      return;
+    }
     if (!def.rotatable) return;
     drag = { x: event.clientX, y: event.clientY, ...view };
     plot.setPointerCapture(event.pointerId);
   });
-  plot.addEventListener('pointerup', () => (drag = null));
-  plot.addEventListener('pointercancel', () => (drag = null));
+  plot.addEventListener('pointerup', () => {
+    drag = null;
+    const axis = scene?.xAxis;
+    if (picking && axis && Math.abs(picking.to - picking.from) >= 8) {
+      const ends = [axis.invert(Math.min(picking.from, picking.to)), axis.invert(Math.max(picking.from, picking.to))] as [number, number];
+      endPick();
+      picked = true;
+      setRange(ends);
+    } else endPick();
+  });
+  plot.addEventListener('pointercancel', () => {
+    drag = null;
+    endPick();
+  });
   plot.addEventListener('pointermove', (event) => {
     if (drag) {
+      // Letting go after a turn is not a click on a mark.
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) picked = true;
       turn(drag.yaw + (event.clientX - drag.x) / 120, drag.pitch + (event.clientY - drag.y) / 160);
       return;
+    }
+    if (picking) {
+      picking.to = along(event);
+      if (Math.abs(picking.to - picking.from) >= 8) {
+        brush.hidden = false;
+        brush.style.left = `${Math.min(picking.from, picking.to)}px`;
+        brush.style.width = `${Math.abs(picking.to - picking.from)}px`;
+        show(-1, false);
+        return;
+      }
+      brush.hidden = true;
     }
     show(locate(...position(event)), false);
   });
   plot.addEventListener('pointerleave', () => show(-1, false));
   plot.addEventListener('click', (event) => {
+    // The end of a drag, which picked a range or turned the view, is not a click on a mark.
+    if (picked) {
+      picked = false;
+      return;
+    }
     const index = locate(...position(event));
     show(index, false);
     if (index >= 0) props.onSelect?.(scene!.hits[index].datum, scene!.hits[index]);
   });
   plot.addEventListener('blur', () => show(-1, false));
   plot.addEventListener('keydown', (event) => {
+    if (event.target !== plot) return;
+    if (zoomable() && !event.ctrlKey && !event.metaKey && !event.altKey && '+=-0'.includes(event.key)) {
+      event.preventDefault();
+      if (event.key === '0') {
+        if (range) setRange(null);
+      } else zoomBy(event.key === '-' ? 2 : 0.5);
+      return;
+    }
     if (def.rotatable && event.shiftKey && event.key.startsWith('Arrow')) {
       event.preventDefault();
       const dx = event.key === 'ArrowLeft' ? -0.15 : event.key === 'ArrowRight' ? 0.15 : 0;
@@ -410,14 +517,18 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
   function render(animate = true) {
     if (destroyed) return;
     plot.setAttribute('aria-label', props.label);
-    plot.style.touchAction = def.rotatable ? 'none' : 'pan-y';
+    // A finger moving up or down scrolls the page, also past a chart that turns or zooms.
+    plot.style.touchAction = 'pan-y';
     width = plot.clientWidth;
     if (!width) return;
-    const fallback = typeof def.defaultHeight === 'function' ? def.defaultHeight(width, props) : def.defaultHeight;
-    height = props.height ?? fallback;
+    height = chartHeight(def, props, width);
     plot.style.height = `${height}px`;
-    const next = def.build(props, { width, height, metrics: theme.metrics, view });
+    const zoomed = range && (props as P & { zoom?: boolean }).zoom ? range : undefined;
+    const next = buildScene(def, props, { width, height, metrics: theme.metrics, view, range: zoomed });
     scene = next;
+    if (!zoomed) full = next.xAxis ? [next.xAxis.invert(next.xAxis.left), next.xAxis.invert(next.xAxis.right)] : null;
+    reset.hidden = !zoomed;
+    plot.toggleAttribute('data-zoom', zoomable());
     empty.hidden = !next.empty;
     empty.textContent = props.emptyText ?? 'No data';
     summary.textContent = next.summary;

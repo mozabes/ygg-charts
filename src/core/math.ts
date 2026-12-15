@@ -77,51 +77,232 @@ export function ticks(domain: [number, number], count = 5): number[] {
   return out;
 }
 
+const minus = (text: string) => text.replace('-', '−');
+
+/** Digits kept after the point: at least two places, and at least `significant` digits for small values. */
+const places = (abs: number, significant = 4) => (abs === 0 ? 0 : Math.min(20, Math.max(2, significant - 1 - Math.floor(Math.log10(abs)))));
+
+/** Thousands separators from 10,000 up, so years and other four-digit numbers stay plain. */
+function grouped(text: string, from = 5): string {
+  const [whole, part] = text.split('.');
+  const digits = whole.replace('-', '').length;
+  const body = digits >= from ? whole.replace(/\B(?=(\d{3})+$)/g, ',') : whole;
+  return part ? `${body}.${part}` : body;
+}
+
+/**
+ * A value as a reader should see it in a readout, a label or the table: never shortened to `12.3k`, and a
+ * small value keeps its leading digits instead of becoming 0.
+ */
 export function formatNumber(v: number): string {
   const abs = Math.abs(v);
-  const text =
-    abs >= 1e9 ? `${trim(v / 1e9)}B` : abs >= 1e6 ? `${trim(v / 1e6)}M` : abs >= 1e4 ? `${trim(v / 1e3)}k` : trim(v);
-  return text.replace('-', '−');
+  if (abs >= 1e15 || (abs > 0 && abs < 1e-6)) return minus(String(Number(v.toPrecision(4))));
+  return minus(grouped(String(plain(v, places(abs)))));
 }
 
-function trim(v: number): string {
+/** `toFixed` without trailing zeros, and never in exponent form. */
+function plain(v: number, digits: number): string {
+  const text = v.toFixed(digits);
+  return text.includes('.') ? text.replace(/\.?0+$/, '').replace(/^-0$/, '0') : text;
+}
+
+const UNITS: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
+
+/** Four significant digits with a k, M, B or T from 10,000 up. */
+export function formatCompact(v: number): string {
   const abs = Math.abs(v);
-  const digits = abs >= 100 || Number.isInteger(v) ? 0 : abs >= 10 ? 1 : 2;
-  return String(Number(v.toFixed(digits)));
+  const [unit, suffix] = abs >= 1e4 ? UNITS.find(([u]) => abs >= u)! : [1, ''];
+  if (unit === 1) return formatNumber(v);
+  return minus(`${Number((v / unit).toPrecision(4))}${suffix}`);
 }
 
-/* ---- dates: YYYY-MM-DD strings, handled in UTC so no time zone can shift a day ---- */
+/** One way of writing every tick on an axis, with enough digits that no two ticks read the same. */
+export function axisFormat(values: number[]): (v: number) => string {
+  const top = maxOf(values.map(Math.abs));
+  const digits = (unit: number) => {
+    for (let d = 0; d < 15; d++) if (values.every((v) => Math.abs(Number((v / unit).toFixed(d)) - v / unit) <= Math.abs(v / unit) * 1e-9)) return d;
+    return 15;
+  };
+  const [unit, suffix] = top >= 1e4 && top < 1e15 ? UNITS.find(([u]) => top >= u)! : [1, ''];
+  if (top >= 1e15) return (v) => minus(String(Number(v.toPrecision(6))));
+  if (unit > 1 && digits(unit) <= 2) return (v) => (v === 0 ? '0' : minus(`${plain(v / unit, 2)}${suffix}`));
+  const d = digits(1);
+  return (v) => minus(grouped(plain(v, d)));
+}
+
+export interface NumberStyle {
+  /** An ISO code such as `"USD"`. */
+  currency?: string;
+  /** 0.42 is written 42%. */
+  percent?: boolean;
+  /** 12345 is written 12.35k. */
+  compact?: boolean;
+  /** Digits after the point. */
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+}
+
+/** How to write numbers, as plain data: `"percent"`, `"compact"`, `"integer"`, a currency code, or the parts. */
+export type NumberFormat = string | NumberStyle;
+
+export function numberFormat(format: NumberFormat): (v: number) => string {
+  const style: NumberStyle =
+    typeof format !== 'string'
+      ? format
+      : format === 'percent'
+        ? { percent: true }
+        : format === 'compact'
+          ? { compact: true }
+          : format === 'integer'
+            ? { decimals: 0 }
+            : { currency: format };
+  const { currency, percent, compact, decimals, prefix = '', suffix = '' } = style;
+  if (currency !== undefined && !/^[a-z]{3}$/i.test(currency)) {
+    throw new Error(`"${currency}" is not a number format. Use "percent", "compact", "integer", a currency code such as "USD", or { currency, percent, compact, decimals, prefix, suffix }.`);
+  }
+  // The symbol alone; the digits are written the same way everywhere.
+  const symbol = currency
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase(), currencyDisplay: 'narrowSymbol' }).formatToParts(1).find((p) => p.type === 'currency')!.value
+    : '';
+  const sign = symbol.length > 1 && /^[A-Z]+$/.test(symbol) ? `${symbol} ` : symbol;
+  return (raw) => {
+    const v = percent ? raw * 100 : raw;
+    const abs = Math.abs(v);
+    const cents = currency && abs >= 0.01 && !Number.isInteger(Number(abs.toFixed(2))) ? 2 : undefined;
+    const fixed = decimals ?? (compact && abs >= 1e4 ? undefined : cents);
+    let text: string;
+    if (compact && abs >= 1e4) {
+      const [unit, letter] = UNITS.find(([u]) => abs >= u)!;
+      text = `${decimals === undefined ? Number((abs / unit).toPrecision(4)) : (abs / unit).toFixed(decimals)}${letter}`;
+    } else if (fixed !== undefined) text = grouped(abs.toFixed(fixed), 4);
+    // An amount or a count is never a year, so it takes separators from 1,000.
+    else text = formatNumber(currency && abs >= 0.01 ? Number(abs.toFixed(2)) : abs).replace(/^(\d)(\d{3})(?=$|\.)/, '$1,$2');
+    const negative = v < 0 && /[1-9]/.test(text);
+    return `${negative ? '−' : ''}${prefix}${sign}${text}${percent ? '%' : ''}${suffix}`;
+  };
+}
+
+/* ---- logarithmic scales ---- */
+
+export function logScale(domain: [number, number], range: [number, number]): Linear {
+  const inner = linear([Math.log10(domain[0]), Math.log10(domain[1])], range);
+  const scale = ((v: number) => inner(Math.log10(v))) as Linear;
+  scale.domain = domain;
+  scale.range = range;
+  scale.invert = (px) => Math.pow(10, inner.invert(px));
+  return scale;
+}
+
+/** Widen a positive domain to 1, 2 or 5 times a power of ten. */
+export function niceLogDomain([lo, hi]: [number, number]): [number, number] {
+  const round = (v: number, up: boolean) => {
+    const power = Math.pow(10, Math.floor(Math.log10(v) + 1e-9));
+    const f = v / power;
+    const step = up ? [1, 2, 5, 10].find((s) => f <= s * (1 + 1e-9))! : [5, 2, 1].find((s) => f >= s * (1 - 1e-9))!;
+    return tidy(step * power);
+  };
+  const out: [number, number] = [round(lo, false), round(hi, true)];
+  return out[0] < out[1] ? out : [tidy(out[0] / 10), tidy(out[1] * 10)];
+}
+
+export function logTicks([lo, hi]: [number, number], count = 5): number[] {
+  const decades = Math.log10(hi / lo);
+  if (decades < 0.7) return ticks([lo, hi], count).filter((v) => v > 0);
+  const inside = (v: number) => v >= lo * (1 - 1e-9) && v <= hi * (1 + 1e-9);
+  const out: number[] = [];
+  const every = Math.max(1, Math.ceil(decades / Math.max(1, count)));
+  const steps = decades <= count / 3 ? [1, 2, 5] : [1];
+  for (let p = Math.floor(Math.log10(lo)); p <= Math.ceil(Math.log10(hi)); p++) {
+    if (p % every) continue;
+    for (const s of steps) if (inside(s * Math.pow(10, p))) out.push(tidy(s * Math.pow(10, p)));
+  }
+  return out;
+}
+
+/*
+ * ---- dates and times ----
+ * A position in time is a number of days since 1970-01-01, with a fraction for the time of day. Everything is
+ * handled in UTC, so no time zone can shift a day: a timestamp with no offset is drawn as written, and one with
+ * an offset (or a Date) is drawn at its UTC time.
+ */
 
 const DAY = 86_400_000;
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)? ?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** Written like a date or a timestamp, whether or not that day exists. */
+export const looksLikeTime = (v: unknown): boolean => v instanceof Date || (typeof v === 'string' && TIME.test(v));
+
+/** Whether a value names an instant rather than a wall-clock time. */
+export const hasOffset = (v: unknown): boolean => v instanceof Date || (typeof v === 'string' && v.length > 16 && /(Z|[+-]\d{2}:?\d{2})$/.test(v));
+
+/** Days since 1970-01-01 for `YYYY-MM-DD`, an ISO timestamp or a Date. Null for anything else, and for days that don't exist. */
+export function parseTime(v: unknown): number | null {
+  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.getTime() / DAY : null;
+  const m = typeof v === 'string' ? TIME.exec(v) : null;
+  if (!m) return null;
+  const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  const day = Date.UTC(y, mo - 1, d) / DAY;
+  if (m[4] === undefined) return day;
+  const [h, min, s] = [+m[4], +m[5], +(m[6] ?? 0)];
+  if (h > 23 || min > 59 || s > 59) return null;
+  const zone = m[8] && m[8] !== 'Z' ? (m[8][0] === '-' ? -1 : 1) * (+m[8].slice(1, 3) * 60 + +m[8].slice(-2)) : 0;
+  return day + ((h * 60 + min - zone) * 60 + s + Number(m[7] ?? 0)) / 86_400;
+}
+
+/** A real day written `YYYY-MM-DD`. */
+export const isDate = (v: unknown): v is string => typeof v === 'string' && v.length === 10 && parseTime(v) !== null;
 
 /** Whole days since 1970-01-01. */
 export function dayNumber(date: string): number {
   return Math.round(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / DAY);
 }
 
-export function dateString(day: number): string {
-  return new Date(day * DAY).toISOString().slice(0, 10);
-}
+const iso = (day: number) => new Date(Math.round(day * DAY)).toISOString();
 
-export const weekday = (day: number) => (((day + 4) % 7) + 7) % 7;
+export const dateString = (day: number): string => iso(day).slice(0, 10);
+
+/** `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm:ss` when the position falls inside a day. */
+export const timeString = (day: number): string => (Number.isInteger(day) ? dateString(day) : iso(day).slice(0, 19));
+
+export const weekday = (day: number) => (((Math.floor(day) + 4) % 7) + 7) % 7;
 
 export function formatDate(date: string, withYear = false): string {
   const text = `${+date.slice(8, 10)} ${MONTHS[+date.slice(5, 7) - 1]}`;
   return withYear ? `${text} ${date.slice(0, 4)}` : text;
 }
 
-/** Round tick positions for a range of day numbers. */
-export function dateTicks(domain: [number, number], count: number): { day: number; label: string }[] {
+/** `1 Mar 09:00`, with seconds when there are any. */
+export function formatTime(day: number, withYear = false): string {
+  const text = iso(day);
+  return `${formatDate(text, withYear)} ${text.slice(17, 19) === '00' ? text.slice(11, 16) : text.slice(11, 19)}`;
+}
+
+const CLOCK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200];
+
+/** Round tick positions for a range of day numbers. `times` allows ticks within a day. */
+export function dateTicks(domain: [number, number], count: number, times = false): { day: number; label: string }[] {
   const [lo, hi] = domain;
   const span = hi - lo;
   const out: { day: number; label: string }[] = [];
+  if (times && span > 0 && span / count < 1) {
+    const step = CLOCK_STEPS.find((s) => (span * 86_400) / s <= count);
+    if (step) {
+      for (let i = Math.ceil((lo * 86_400) / step - 1e-6); (i * step) / 86_400 <= hi + 1e-9; i++) {
+        const day = (i * step) / 86_400;
+        const clock = iso(day).slice(11, step < 60 ? 19 : 16);
+        out.push({ day, label: /^00:00(:00)?$/.test(clock) ? formatDate(iso(day)) : clock });
+      }
+      return out;
+    }
+  }
   if (span <= count * 31) {
     const step = [1, 2, 7, 14, 28].find((s) => span / s <= count) ?? 31;
-    for (let d = lo; d <= hi; d += step) out.push({ day: d, label: formatDate(dateString(d)) });
+    for (let d = Math.ceil(lo); d <= hi; d += step) out.push({ day: d, label: formatDate(dateString(d)) });
     return out;
   }
   const months = span / 30.44;
@@ -164,8 +345,13 @@ export function bins(values: number[], count?: number, domain?: [number, number]
   const range = domain ?? extent(values);
   if (!range || !values.length) return [];
   const wanted = count ?? Math.min(40, Math.ceil(Math.log2(values.length) + 1));
-  const [lo, hi] = niceDomain(range, wanted);
-  const step = niceStep(hi - lo, wanted);
+  // Of the round widths, the one that comes closest to the number of bins asked for.
+  const span = range[1] - range[0] || Math.abs(range[0]) || 1;
+  const rough = 10 ** Math.floor(Math.log10(span / wanted));
+  const off = (width: number) => Math.abs(Math.log((Math.ceil(range[1] / width - 1e-9) - Math.floor(range[0] / width + 1e-9)) / wanted));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * rough).reduce((best, width) => (off(width) < off(best) ? width : best));
+  const lo = Math.floor(range[0] / step + 1e-9) * step;
+  const hi = Math.max(lo + step, Math.ceil(range[1] / step - 1e-9) * step);
   const n = Math.max(1, Math.round((hi - lo) / step));
   const out = Array.from({ length: n }, (_, i) => ({ x0: tidy(lo + i * step), x1: tidy(lo + (i + 1) * step), count: 0 }));
   for (const v of values) {

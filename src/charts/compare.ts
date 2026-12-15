@@ -1,6 +1,6 @@
 /** Dumbbell, slope and bullet. */
-import { axisLine, emptyScene, gridLine, plotArea } from '../core/frame';
-import { accessor, extent, formatNumber, linear, niceDomain, num, ticks, type Accessor, maxOf } from '../core/math';
+import { axisLine, emptyScene, gridLine, plotArea, ticksX, titleLabels, titleRoom } from '../core/frame';
+import { accessor, axisFormat, extent, formatNumber, linear, niceDomain, num, ticks, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, seriesColor } from './shared';
@@ -16,6 +16,11 @@ export interface PairProps<T = any> extends CommonProps {
   startLabel?: string;
   endLabel?: string;
   formatValue?: (v: number) => string;
+}
+
+export interface DumbbellProps<T = any> extends PairProps<T> {
+  /** Title of the value axis, with its unit. */
+  xLabel?: string;
 }
 
 function pairs(props: PairProps) {
@@ -39,19 +44,21 @@ const pairReadout = (r: ReturnType<typeof pairs>[number], props: PairProps, form
   { label: props.endLabel ?? 'End', value: format(r.b), color: seriesColor(0) },
 ];
 
-function buildDumbbell(props: PairProps, ctx: BuildContext): Scene {
+function buildDumbbell(props: DumbbellProps, ctx: BuildContext): Scene {
   const rows = pairs(props);
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const left = Math.min(ctx.width * 0.4, maxOf(rows.map((r) => ctx.metrics.measure(r.name))) + 12);
-  const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 12, right: 14 });
+  const titles = { xLabel: props.xLabel };
+  const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 12 + titleRoom(ctx, titles).bottom, right: 14 });
   const x = linear(niceDomain(extent(rows.flatMap((r) => [r.a, r.b]))!), [plot.left + 6, plot.right]);
   const step = plot.height / rows.length;
   const marks: Mark[] = [];
-  const labels: Label[] = [];
-  for (const v of ticks(x.domain, Math.max(2, Math.floor(plot.width / 70)))) {
+  const labels: Label[] = titleLabels(ctx, plot, titles);
+  const { values, write } = ticksX(x, ctx, props.formatValue);
+  for (const v of values) {
     marks.push(gridLine([x(v), plot.top, x(v), plot.bottom]));
-    labels.push({ x: x(v), y: plot.bottom + 7, text: format(v), anchor: 'middle', baseline: 'top' });
+    labels.push({ x: x(v), y: plot.bottom + 7, text: write(v), anchor: 'middle', baseline: 'top' });
   }
   const r = ctx.metrics.pointSize * 1.4;
   const hits: Hit[] = rows.map((row, i) => {
@@ -128,7 +135,7 @@ interface BulletRow {
 }
 
 function buildBullet(props: BulletProps, ctx: BuildContext): Scene {
-  const rows = (props.data ?? []) as BulletRow[];
+  const rows = ((props.data ?? []) as BulletRow[]).filter((r) => num(r.value) !== null).map((r) => ({ ...r, label: String(r.label) }));
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const left = Math.min(ctx.width * 0.35, maxOf(rows.map((r) => ctx.metrics.measure(r.label))) + 12);
@@ -149,8 +156,9 @@ function buildBullet(props: BulletProps, ctx: BuildContext): Scene {
     });
     marks.push({ type: 'rect', x: x(0), y: top + h * 0.3, w: x(Math.max(0, r.value)) - x(0), h: h * 0.4, fill: seriesColor(0), from: 'left', key: r.label });
     if (r.target !== undefined) marks.push({ type: 'line', points: [x(r.target), top + h * 0.1, x(r.target), top + h * 0.9], width: 3, stroke: 'ink' });
-    for (const v of ticks([0, max || 1], Math.max(2, Math.floor((ctx.width - left) / 70)))) {
-      labels.push({ x: x(v), y: top + h + 3, text: format(v), anchor: v === 0 ? 'start' : 'middle', baseline: 'top' });
+    const { values, write } = ticksX(x, ctx, props.formatValue);
+    for (const v of values) {
+      labels.push({ x: x(v), y: top + h + 3, text: write(v), anchor: v === 0 ? 'start' : 'middle', baseline: 'top' });
     }
     return {
       x: x(r.value),
@@ -170,6 +178,6 @@ function buildBullet(props: BulletProps, ctx: BuildContext): Scene {
   };
 }
 
-export const dumbbellDef: ChartDef<PairProps> = { name: 'DumbbellChart', build: buildDumbbell, defaultHeight: (_w, p) => Math.max(140, (p.data?.length ?? 0) * 28 + 30) };
+export const dumbbellDef: ChartDef<DumbbellProps> = { name: 'DumbbellChart', build: buildDumbbell, defaultHeight: (_w, p) => Math.max(140, (p.data?.length ?? 0) * 28 + 30) };
 export const slopeDef: ChartDef<PairProps> = { name: 'SlopeChart', build: buildSlope, defaultHeight: 300 };
 export const bulletDef: ChartDef<BulletProps> = { name: 'BulletChart', build: buildBullet, defaultHeight: (_w, p) => Math.max(1, p.data?.length ?? 0) * 48 };

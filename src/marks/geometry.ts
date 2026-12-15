@@ -87,8 +87,21 @@ export function triangulate(points: number[]): number[] {
     const turn = cross(a, b, c);
     let ear = turn > 1e-9;
     if (ear) {
-      for (const p of index) {
-        if (p === a || p === b || p === c || same(p, a) || same(p, b) || same(p, c)) continue;
+      for (let k = 0; k < len; k++) {
+        const p = index[k];
+        if (p === a || p === b || p === c) continue;
+        // Where an outline touches itself, as at the joint of a hole, a corner repeats. It only blocks
+        // the cut if an edge from it runs into the triangle.
+        const corner = same(p, a) ? [a, b, c] : same(p, b) ? [b, c, a] : same(p, c) ? [c, a, b] : null;
+        if (corner) {
+          const [v, after, before] = corner;
+          const enters = [index[(k + len - 1) % len], index[(k + 1) % len]].some((q) => cross(v, after, q) > 1e-9 && cross(v, q, before) > 1e-9);
+          if (enters) {
+            ear = false;
+            break;
+          }
+          continue;
+        }
         const sides = [cross(a, b, p), cross(b, c, p), cross(c, a, p)];
         if (sides.every((side) => (lenient ? side > 1e-9 : side >= -1e-9))) {
           ear = false;
@@ -164,5 +177,81 @@ export function thinPolyline(points: number[], column = 1): number[] {
     last = k;
   }
   flush();
+  return out;
+}
+
+/** Twice the signed area of a closed outline. */
+export function ringArea(p: number[]): number {
+  let area = 0;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) area += p[j] * p[i + 1] - p[i] * p[j + 1];
+  return area;
+}
+
+/**
+ * Joins holes to their outline with a pair of edges on top of each other, giving one simple outline that
+ * `triangulate` and a canvas fill both draw with the holes left open.
+ */
+export function cutHoles(outline: number[], holes: number[][]): number[] {
+  const turned = (ring: number[], positive: boolean) => {
+    if (ringArea(ring) > 0 === positive) return ring;
+    const out: number[] = [];
+    for (let i = ring.length - 2; i >= 0; i -= 2) out.push(ring[i], ring[i + 1]);
+    return out;
+  };
+  const rightmost = (ring: number[]) => {
+    let best = 0;
+    for (let i = 2; i < ring.length; i += 2) if (ring[i] > ring[best]) best = i;
+    return best;
+  };
+  let out = turned(outline, true);
+  // From the right, so a hole can be joined through one already joined.
+  const queue = holes.map((h) => turned(h, false)).map((ring) => ({ ring, from: rightmost(ring) })).sort((a, b) => b.ring[b.from] - a.ring[a.from]);
+  for (const { ring, from } of queue) {
+    const mx = ring[from];
+    const my = ring[from + 1];
+    // The first edge straight to the right, and its farther end.
+    let hit = Infinity;
+    let join = -1;
+    for (let i = 0, j = out.length - 2; i < out.length; j = i, i += 2) {
+      const [ax, ay, bx, by] = [out[j], out[j + 1], out[i], out[i + 1]];
+      if (ay > my === by > my) continue;
+      const x = ax + ((my - ay) / (by - ay)) * (bx - ax);
+      if (x >= mx && x < hit) {
+        hit = x;
+        join = ax > bx ? j : i;
+      }
+    }
+    if (join < 0) continue;
+    // A corner poking into the triangle between them would be crossed: take the one nearest level instead.
+    const triangle = [mx, my, hit, my, out[join], out[join + 1]];
+    let flattest = Infinity;
+    const [px, py] = [out[join], out[join + 1]];
+    for (let i = 0; i < out.length; i += 2) {
+      if (out[i] <= mx || (out[i] === px && out[i + 1] === py) || !pointInPolygon(out[i], out[i + 1], triangle)) continue;
+      const slope = Math.abs(out[i + 1] - my) / (out[i] - mx);
+      if (slope < flattest) {
+        flattest = slope;
+        join = i;
+      }
+    }
+    // That corner may already hold other joints, so it appears more than once. Use the copy that has this
+    // hole inside its angle; any other would twist the outline.
+    const [jx, jy] = [out[join], out[join + 1]];
+    for (let i = 0; i < out.length; i += 2) {
+      if (out[i] !== jx || out[i + 1] !== jy) continue;
+      const before = (i + out.length - 2) % out.length;
+      const after = (i + 2) % out.length;
+      const left = (ax: number, ay: number, bx: number, by: number, x: number, y: number) => (bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0;
+      const [bx, by, nx, ny] = [out[before], out[before + 1], out[after], out[after + 1]];
+      const a = left(bx, by, jx, jy, mx, my);
+      const b = left(jx, jy, nx, ny, mx, my);
+      if (left(bx, by, jx, jy, nx, ny) ? a && b : a || b) {
+        join = i;
+        break;
+      }
+    }
+    const around = [...ring.slice(from), ...ring.slice(0, from + 2)];
+    out = [...out.slice(0, join + 2), ...around, ...out.slice(join)];
+  }
   return out;
 }

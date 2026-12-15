@@ -1,6 +1,6 @@
 /** Axes, grid and plot area for charts with x and y. */
 import type { Mark } from '../marks/types';
-import { formatNumber, linear, niceDomain, ticks, type Linear, maxOf } from './math';
+import { axisFormat, formatCompact, linear, logScale, logTicks, niceDomain, niceLogDomain, ticks, type Linear, maxOf } from './math';
 import type { BuildContext, Label, Scene, TableData } from './types';
 
 export interface Plot {
@@ -23,22 +23,47 @@ export function plotArea(ctx: BuildContext, pad: { left?: number; right?: number
 export const gridLine = (points: number[]): Mark => ({ type: 'line', points, width: 1, stroke: 'grid', chrome: true });
 export const axisLine = (points: number[]): Mark => ({ type: 'line', points, width: 1, stroke: 'muted', chrome: true });
 
+/* ---- axis titles ---- */
+
+export interface AxisTitles {
+  xLabel?: string;
+  yLabel?: string;
+}
+
+/** Room the titles need: the x title under the tick labels, the y title above the plot where it reads level. */
+export const titleRoom = (ctx: BuildContext, titles: AxisTitles) => ({
+  top: titles.yLabel ? ctx.metrics.fontSize + 10 : 0,
+  bottom: titles.xLabel ? ctx.metrics.fontSize + 8 : 0,
+});
+
+export function titleLabels(ctx: BuildContext, plot: Plot, titles: AxisTitles): Label[] {
+  const out: Label[] = [];
+  if (titles.yLabel) out.push({ x: 0, y: 0, text: titles.yLabel, anchor: 'start', baseline: 'top', kind: 'axis', maxWidth: ctx.width });
+  if (titles.xLabel) out.push({ x: (plot.left + plot.right) / 2, y: ctx.height, text: titles.xLabel, anchor: 'middle', baseline: 'bottom', kind: 'axis', maxWidth: plot.width });
+  return out;
+}
+
+/* ---- value axis ---- */
+
 export interface ValueAxisOptions {
   domain?: [number, number];
   /** Data extent used when no domain is given. */
   data: [number, number];
   zero?: boolean;
+  /** Writes every tick. Default: whatever tells the ticks apart. */
   format?: (v: number) => string;
+  log?: boolean;
 }
 
-export function valueDomain({ domain, data, zero }: ValueAxisOptions): [number, number] {
+export function valueDomain({ domain, data, zero, log }: ValueAxisOptions): [number, number] {
+  if (log) return domain && domain[0] > 0 ? domain : niceLogDomain(domain ? [Math.min(data[0], domain[1]), domain[1]] : data);
   if (domain) return domain;
   const lo = zero ? Math.min(0, data[0]) : data[0];
   const hi = zero ? Math.max(0, data[1]) : data[1];
   return niceDomain([lo, hi]);
 }
 
-export interface XYOptions {
+export interface XYOptions extends AxisTitles {
   y: ValueAxisOptions;
   /** Room to leave below for x labels. */
   bottom?: number;
@@ -48,31 +73,81 @@ export interface XYOptions {
 
 /** Left value axis with horizontal grid lines. */
 export function valueFrame(ctx: BuildContext, options: XYOptions) {
-  const domain = valueDomain(options.y);
-  const format = options.y.format ?? formatNumber;
-  const count = Math.max(2, Math.floor(ctx.height / 48));
-  const values = ticks(domain, count);
+  const { log } = options.y;
+  const domain = valueDomain({ ...options.y, domain: options.y.domain ?? ctx.share?.y });
+  const room = titleRoom(ctx, options);
+  const count = Math.max(2, Math.floor((ctx.height - room.top - room.bottom) / 48));
+  const values = log ? logTicks(domain, count) : ticks(domain, count);
+  const format = options.y.format ?? (log ? formatCompact : axisFormat(values));
   const left = Math.ceil(Math.max(maxOf(values.map((v) => ctx.metrics.measure(format(v)))), 0)) + 10;
-  const plot = plotArea(ctx, { left, bottom: options.bottom ?? ctx.metrics.fontSize + 12, right: options.right, top: options.top });
-  const y = linear(domain, [plot.bottom, plot.top]);
+  const plot = plotArea(ctx, { left, bottom: (options.bottom ?? ctx.metrics.fontSize + 12) + room.bottom, right: options.right, top: (options.top ?? 8) + room.top });
+  const y = (log ? logScale : linear)(domain, [plot.bottom, plot.top]);
   const marks: Mark[] = [];
   const labels: Label[] = [];
   for (const v of values) {
     marks.push(gridLine([plot.left, y(v), plot.right, y(v)]));
     labels.push({ x: plot.left - 6, y: y(v), text: format(v), anchor: 'end', baseline: 'middle', kind: 'tick' });
   }
-  const zeroY = y(Math.max(domain[0], Math.min(domain[1], 0)));
+  const zeroY = log ? plot.bottom : y(Math.max(domain[0], Math.min(domain[1], 0)));
   marks.push(axisLine([plot.left, zeroY, plot.right, zeroY]));
-  return { plot, y, domain, marks, labels, format, zeroY };
+  labels.push(...titleLabels(ctx, plot, options));
+  return { plot, y, domain, marks, labels, zeroY };
+}
+
+/**
+ * Round numbers along a horizontal scale, as many as fit without their text touching, and how to write them.
+ * `format` is the caller's own, if any; otherwise the ticks get just enough digits to tell them apart.
+ */
+export function ticksX(x: Linear, ctx: BuildContext, format?: (v: number) => string, log = false) {
+  const width = Math.abs(x(x.domain[1]) - x(x.domain[0]));
+  for (let count = Math.max(2, Math.floor(width / 72)); ; count--) {
+    const values = (log ? logTicks : ticks)(x.domain, count);
+    const write = format ?? (log ? formatCompact : axisFormat(values));
+    const widest = Math.max(0, maxOf(values.map((v) => ctx.metrics.measure(write(v))))) + 8;
+    const closest = Math.min(Infinity, ...values.slice(1).map((v, i) => Math.abs(x(v) - x(values[i]))));
+    // The caller's format may round two ticks to the same text.
+    const distinct = new Set(values.map(write)).size === values.length;
+    if (widest <= closest && distinct) return { values, write };
+    // Round steps only come so far apart; past that, leave some out.
+    if (count <= 1) return { values: values.filter((v, i) => i % Math.max(1, Math.ceil(widest / closest)) === 0 && (!i || write(v) !== write(values[0]))), write };
+  }
+}
+
+/** Names along an axis: which to show, and how wide each may be before it is shortened. */
+export function spacedNames(names: string[], step: number, ctx: BuildContext) {
+  const widest = Math.max(0, maxOf(names.map((n) => ctx.metrics.measure(n))));
+  // A long name is cut to a readable length rather than pushing out every other name.
+  const every = Math.max(1, Math.ceil((Math.min(widest, 96) + 8) / Math.max(step, 1)));
+  return { every, maxWidth: every * step - 6 };
+}
+
+/** Move labels that would run off the edge back inside, and shorten those wider than the whole chart. */
+export function keepInside(labels: Label[], ctx: BuildContext): Label[] {
+  return labels.map((l) => {
+    if (l.rotate) return l;
+    const wide = ctx.metrics.measure(l.text) * (l.kind === 'title' ? 2 : 1);
+    const w = Math.min(wide, l.maxWidth ?? Infinity, ctx.width);
+    const before = l.anchor === 'end' ? w : l.anchor === 'middle' ? w / 2 : 0;
+    const x = Math.max(before, Math.min(ctx.width - w + before, l.x));
+    // One already shortened gives up what is past the edge; moving it would push it into its neighbour.
+    if (x !== l.x && l.maxWidth !== undefined && wide > l.maxWidth && w - Math.abs(x - l.x) > 24) {
+      const kept = w - Math.abs(x - l.x);
+      const from = x > l.x ? 0 : ctx.width - kept;
+      return { ...l, x: from + (before / w) * kept, maxWidth: kept };
+    }
+    const maxWidth = wide > ctx.width ? Math.min(l.maxWidth ?? Infinity, ctx.width) : l.maxWidth;
+    return x === l.x && maxWidth === l.maxWidth ? l : { ...l, x, maxWidth };
+  });
 }
 
 /** Labels under the plot for numeric x, with tick marks. */
-export function numberAxisX(plot: Plot, x: Linear, ctx: BuildContext, format = formatNumber) {
+export function numberAxisX(plot: Plot, x: Linear, ctx: BuildContext, format?: (v: number) => string, log = false) {
   const marks: Mark[] = [];
   const labels: Label[] = [];
-  for (const v of ticks(x.domain, Math.max(2, Math.floor(plot.width / 72)))) {
+  const { values, write } = ticksX(x, ctx, format, log);
+  for (const v of values) {
     marks.push(axisLine([x(v), plot.bottom, x(v), plot.bottom + 4]));
-    labels.push({ x: x(v), y: plot.bottom + 7, text: format(v), anchor: 'middle', baseline: 'top', kind: 'tick' });
+    labels.push({ x: x(v), y: plot.bottom + 7, text: write(v), anchor: 'middle', baseline: 'top', kind: 'tick' });
   }
   marks.push(axisLine([plot.left, plot.bottom, plot.right, plot.bottom]));
   return { marks, labels };
@@ -81,16 +156,15 @@ export function numberAxisX(plot: Plot, x: Linear, ctx: BuildContext, format = f
 /** Evenly spaced bands; labels are thinned so they never run into each other. */
 export function bandAxisX(plot: Plot, names: string[], ctx: BuildContext) {
   const step = plot.width / Math.max(1, names.length);
-  const widest = Math.max(maxOf(names.map((n) => ctx.metrics.measure(n))), 0) + 8;
-  const every = Math.max(1, Math.ceil(widest / Math.max(step, 1)));
+  const { every, maxWidth } = spacedNames(names, step, ctx);
   const labels: Label[] = names.flatMap((text, i) =>
     i % every === 0
-      ? [{ x: plot.left + step * (i + 0.5), y: plot.bottom + 7, text, anchor: 'middle' as const, baseline: 'top' as const, kind: 'tick' as const }]
+      ? [{ x: plot.left + step * (i + 0.5), y: plot.bottom + 7, text, anchor: 'middle' as const, baseline: 'top' as const, kind: 'tick' as const, maxWidth }]
       : [],
   );
   return { step, center: (i: number) => plot.left + step * (i + 0.5), labels };
 }
 
-export function emptyScene(summary: string, table: TableData = { columns: [], rows: [] }): Scene {
-  return { marks: [], labels: [], hits: [], table, summary, empty: true };
+export function emptyScene(summary: string, table: TableData = { columns: [], rows: [] }, warnings?: string[]): Scene {
+  return { marks: [], labels: [], hits: [], table, summary, empty: true, warnings };
 }

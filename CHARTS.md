@@ -6,16 +6,20 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
 - No framework: `mountChart(element, lineDef, props)` or `mountSpec(element, { chart: 'LineChart', ... })` from `@mozabes/ygg-charts`.
 - Every chart needs `label`: its accessible name.
 - Data is plain arrays. Accessors (`x`, `y`, `value`...) are a key or a function.
-- Dates are `YYYY-MM-DD` strings.
+- Dates are `YYYY-MM-DD` strings; with a time, `YYYY-MM-DDTHH:mm`, drawn in UTC.
+- `xLabel` and `yLabel` title the axes. `format` (`"USD"`, `"percent"`, `{ suffix: " km" }`) writes the numbers.
+- `annotations` adds reference lines, shaded ranges and notes; `facet` draws one panel per group; `zoom` lets a reader pick a stretch of x.
+- `MapChart` needs GeoJSON for its regions; the library ships none.
+- Not here: word clouds, and a second y axis.
 - Width follows the container; set `height` in pixels to override the default.
 - Theme with `--yggc-*` CSS variables; `@mozabes/ygg-charts/themes/paper.css` is a ready theme.
 
 ## Index
 
 ### Trends
-- **LineChart** — Values over dates, numbers or categories. Missing days stay as gaps.
+- **LineChart** — Values over dates, times, numbers or categories, with shaded ranges and log scales. Missing days stay as gaps.
   `<LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />`
-- **AreaChart** — Series overlaid or stacked.
+- **AreaChart** — Series overlaid, stacked or stacked to 100%.
   `<AreaChart label="Harvest by month" data={rows} x="month" y="tons" series="crop" stack="stacked" />`
 - **Streamgraph** — A stack centred on the middle, for shifting mixes.
   `<Streamgraph label="Harvest mix" data={rows} x="month" y="tons" series="crop" />`
@@ -23,7 +27,7 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<Sparkline label="Recent minutes" data={[41, 38, 52, null, 47]} variant="area" />`
 
 ### Comparison
-- **BarChart** — Single, grouped or stacked, upright or sideways.
+- **BarChart** — Single, grouped, stacked or 100%, upright or sideways, with lines and error bars.
   `<BarChart label="Harvest by crop" data={rows} x="month" y="tons" series="crop" mode="stacked" />`
 - **LollipopChart** — A lighter bar chart.
   `<LollipopChart label="Ships built" data={[{ x: 'Lisbon', y: 78 }]} horizontal />`
@@ -31,6 +35,10 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<DumbbellChart label="Literacy, two surveys" data={[{ label: 'Lisbon', start: 62, end: 78 }]} />`
 - **SlopeChart** — Change between two moments.
   `<SlopeChart label="Rank movement" data={towns} startLabel="1870" endLabel="1890" />`
+- **BumpChart** — How rankings change. The ranks are worked out for you.
+  `<BumpChart label="League table" data={[{ x: 'Week 1', series: 'Otters', y: 31 }]} highlight={['Otters']} />`
+- **DivergingBar** — Bars growing both ways from the middle: survey answers, population pyramids.
+  `<DivergingBar label="Opinions" data={answers} left={['Very poor', 'Poor']} middle="Fair" mode="percent" values />`
 - **Waterfall** — How a total is built step by step.
   `<Waterfall label="Treasury" data={[{ x: 'Opening', y: 120 }, { x: 'Wages', y: -48 }, { x: 'Closing', total: true }]} />`
 
@@ -45,10 +53,16 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<ViolinPlot label="Readings by quarter" data={readings} />`
 - **Beeswarm** — Every value as a dot, without overlap.
   `<Beeswarm label="Readings by quarter" data={readings} />`
+- **RidgelinePlot** — Many distributions, one above another.
+  `<RidgelinePlot label="Temperature by month" data={[{ group: 'Jan', value: 2.4 }]} format={{ suffix: '°' }} />`
+- **CumulativePlot** — The share of values at or below each point. Reads medians and worst cases exactly, with nothing smoothed.
+  `<CumulativePlot label="Minutes waited" data={waits} group="group" xLabel="Minutes" />`
+- **IntervalPlot** — An estimate and its range per row. Hollow where the range crosses the line.
+  `<IntervalPlot label="Effect on yield" data={[{ label: 'More light', value: 1.42, low: 1.18, high: 1.71 }]} target={1} xScale="log" />`
 
 ### Relationship
-- **ScatterChart** — Two numbers per item, with a symbol per group.
-  `<ScatterChart label="Density against hardness" data={stones} series="series" trend />`
+- **ScatterChart** — Two numbers per item, with a symbol per group. Correlations, bubbles and log scales.
+  `<ScatterChart label="Density against hardness" data={stones} series="series" xLabel="Density" yLabel="Hardness" trend />`
 - **Hexbin** — Dense points counted into hexagons.
   `<Hexbin label="Soundings" data={points} />`
 - **ContourPlot** — Density as contour bands.
@@ -75,6 +89,12 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<Treemap label="Land use" data={[{ label: 'Forest', children: [{ label: 'Pine', value: 420 }] }]} />`
 - **Sunburst** — Nested parts as rings.
   `<Sunburst label="Land use" data={tree} />`
+- **IcicleChart** — Nested parts as layers. Easier to compare than rings, and the shape of a flame graph.
+  `<IcicleChart label="Land use" data={tree} />`
+- **MarimekkoChart** — Shares within columns, each as wide as its own share.
+  `<MarimekkoChart label="Cargo" data={[{ x: 'Bergen', series: 'Timber', y: 60 }]} values />`
+- **WaffleChart** — A hundred squares, one for each percent.
+  `<WaffleChart label="Where the day goes" data={[{ label: 'Sleep', value: 8 }]} />`
 - **RoseChart** — Petals whose area is the value.
   `<RoseChart label="Storms by month" data={[{ label: 'Jan', value: 61 }]} />`
 
@@ -85,6 +105,8 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<ProgressRings label="This week" data={[{ label: 'Walking', value: 82, max: 100 }]} />`
 - **BulletChart** — A value against a target and bands.
   `<BulletChart label="Yearly goals" data={[{ label: 'Maps drawn', value: 31, target: 36, ranges: [15, 28] }]} />`
+- **FunnelChart** — How many are left at each stage.
+  `<FunnelChart label="From letter to signature" data={[{ label: 'Letters sent', value: 1200 }]} />`
 
 ### Flow
 - **Sankey** — Flows between stages.
@@ -93,9 +115,15 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<ChordDiagram label="Journeys" data={[{ source: 'Bergen', target: 'Oslo', value: 34 }]} />`
 - **ForceGraph** — A network that always lays out the same way.
   `<ForceGraph label="Paths" data={[{ source: 'Mill', target: 'Ford', value: 1 }]} />`
+- **TreeDiagram** — What sits under what: taxonomies, teams, folders.
+  `<TreeDiagram label="Kinds of plant" data={[{ label: 'Plants', children: [{ label: 'Mosses' }, { label: 'Ferns' }] }]} />`
+
+### Place
+- **MapChart** — Regions shaded by value, from your own GeoJSON.
+  `<MapChart label="Sheep per parish" shapes={geojson} data={[{ id: 'ashby', value: 120 }]} names />`
 
 ### 3D
 - **SurfacePlot** — A grid of heights. Drag to turn it.
-  `<SurfacePlot label="Sea floor" data={heights} />`
+  `<SurfacePlot label="Sea floor" data={heights} xValues={eastings} zValues={northings} />`
 - **PointCloud** — A 3D scatter. Drag to turn it.
   `<PointCloud label="Specimens" data={points} series="series" />`

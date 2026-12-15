@@ -18,7 +18,10 @@ src/gpu/      WebGPU surface and WGSL
 src/host/     mountChart: sizing, theme, labels, legend, table, keyboard, pointer, tweening
 src/react/    createChart(def) and one export per chart; same shape in vue/, solid/, svelte/
 src/registry.ts  every chart by name
-src/spec.ts      charts as JSON: checkSpec, mountSpec
+src/spec.ts      charts as JSON: checkSpec, renderSpec, mountSpec
+src/fields.ts    what each chart needs from its rows, for checkSpec
+src/schema.ts    prop types for checkSpec; written by `yarn docs`, don't edit
+src/svg.ts       a scene as an SVG string, with no browser
 bin/          the `ygg-charts` command line (Node built-ins only)
 src/catalog/  invented sample data shared by stories and the site
 site/         docs site; uses ygg-ui for everything that isn't a chart
@@ -32,9 +35,22 @@ Put behaviour in `host/`, never in one wrapper. `host/wrap.ts` holds what wrappe
 2. Export it from `src/index.ts`, add it to `src/registry.ts`, and to each wrapper's `index.ts`.
 3. A sample in `src/catalog/samples.ts`, and a story in `src/stories/`.
 4. Both surfaces must draw it. Builders emit marks only, so this normally needs no renderer work.
-5. `yarn docs` (rewrites `CHARTS.md`, `site/src/props.json` and the agent docs), add its search words
-   in `bin/ygg-charts.mjs`, then `yarn typecheck` and `yarn test`. A new boolean prop goes in
+5. `yarn docs` (rewrites `src/schema.ts`, `CHARTS.md`, `site/src/props.json` and the agent docs), add the columns it
+   needs to `REQUIRED` in `src/fields.ts`, then `yarn typecheck` and `yarn test`. A new boolean prop goes in
    `BOOLEAN_PROPS`; a test says so if you forget.
+
+## Shared pieces for charts with axes
+
+`core/frame.ts` and `charts/shared.ts` hold axes, titles and x scales; `charts/annotate.ts` the notes;
+`charts/facet.ts` wraps a ChartDef to add `facet`. A new axis chart should use them, so it gets the same props.
+
+- Pass `props.formatValue` (maybe undefined) to the axis helpers, not `formatNumber`: the axis then picks enough
+  digits to tell its ticks apart. Use `formatNumber` for readouts, labels and tables.
+- Axes that can show less than the data (`yDomain`, zoom) end with `trim(...)`, which cuts marks in geometry, so
+  the renderers know nothing about it.
+- Numbers along x come from `ticksX` and names from `spacedNames`; both measure the text, so labels never touch.
+  `keepInside` then moves any label that would run off the edge. Names round a circle use `rimLabel`.
+- Anything a builder drops, merges or can't place goes in `scene.warnings`. Never drop data silently.
 
 ## Rules
 
@@ -52,7 +68,16 @@ format a string per point are getters on a class (see `SeriesHit` in `charts/lin
 many rows use `lazyTable`, and long monotonic lines go through `thinPolyline`. No `Math.max(...array)`: use
 `maxOf`/`minOf`.
 
+## GPU device
+
+One device is shared by every chart. Don't hang a callback on `device.lost` per chart: the promise keeps it, and
+the chart and its data, for as long as the device lives. Use `watchers` in `gpu/surface.ts`.
+
 ## Testing notes
+
+`test/layout.test.ts` draws every sample with awkward data (long names, zeros, huge and tiny numbers, gaps) and fails
+on an invalid number, a label off the edge or two labels touching. `test/size.test.ts` fails if importing one chart
+brings others along: write `/* @__PURE__ */` before a `createChart(...)` or `faceted(...)` call at module level.
 
 Stories are the browser tests, plus `test/wrappers/` for each framework. The WebGPU ones skip with a warning when there is no adapter, so a
 green run on a machine without a GPU has not tested the GPU path. CI may get a software adapter and then

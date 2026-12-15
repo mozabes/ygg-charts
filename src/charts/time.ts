@@ -1,15 +1,16 @@
 /** Calendar heatmap, matrix heatmap, timeline and candlestick. */
-import { emptyScene, gridLine, plotArea, valueFrame } from '../core/frame';
-import { accessor, clamp, dateString, dayNumber, extent, formatDate, formatNumber, isDate, linear, MONTHS, niceDomain, num, quantile, unique, weekday, WEEKDAYS, type Accessor, maxOf, minOf } from '../core/math';
+import { emptyScene, gridLine, plotArea, spacedNames, titleLabels, titleRoom, valueFrame } from '../core/frame';
+import { accessor, clamp, dateString, extent, formatDate, formatNumber, MONTHS, num, parseTime, quantile, unique, weekday, WEEKDAYS, type Accessor, maxOf, minOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
-import { describe, groups, seriesColor, seriesLegend, xScale, xValues } from './shared';
+import { annotate, annotatedValues, type AnnotationProps } from './annotate';
+import { describe, mergedWarning, seriesColor, seriesLegend, trim, xScale, xValues, type AxisLabelProps, type ZoomProps } from './shared';
 
 /* ---- calendar ---- */
 
 export interface CalendarHeatmapProps<T = any> extends CommonProps {
   data: T[];
-  /** Default `"date"`. */
+  /** Default `"date"`. A timestamp counts toward its day. */
   date?: Accessor<T>;
   /** Default `"value"`. Several rows for one day are added together. */
   value?: Accessor<T>;
@@ -23,11 +24,17 @@ export interface CalendarHeatmapProps<T = any> extends CommonProps {
   formatValue?: (v: number) => string;
 }
 
+/** The whole day a date or timestamp falls on. */
+const dayOf = (v: unknown) => {
+  const at = parseTime(v);
+  return at === null ? null : Math.floor(at);
+};
+
 const calendarRange = (props: CalendarHeatmapProps) => {
   const get = accessor(props.date, 'date');
-  const days = (props.data ?? []).map((d, i) => get(d, i)).filter(isDate).map(dayNumber);
-  const end = props.end ? dayNumber(props.end) : days.length ? maxOf(days) : null;
-  const start = props.start ? dayNumber(props.start) : end === null ? null : end - 364;
+  const days = (props.data ?? []).map((d, i) => dayOf(get(d, i))).filter((d): d is number => d !== null);
+  const end = props.end ? dayOf(props.end) : days.length ? maxOf(days) : null;
+  const start = props.start ? dayOf(props.start) : end === null ? null : end - 364;
   return start === null || end === null || end < start ? null : { start, end };
 };
 
@@ -47,10 +54,9 @@ function buildCalendar(props: CalendarHeatmapProps, ctx: BuildContext): Scene {
   const getValue = accessor(props.value, 'value');
   const totals = new Map<number, number>();
   (props.data ?? []).forEach((d, i) => {
-    const date = getDate(d, i);
+    const day = dayOf(getDate(d, i));
     const v = num(getValue(d, i));
-    if (!isDate(date) || v === null) return;
-    const day = dayNumber(date);
+    if (day === null || v === null) return;
     totals.set(day, (totals.get(day) ?? 0) + v);
   });
   const shown = [...totals].filter(([d, v]) => d >= span.start && d <= span.end && v > 0).map(([, v]) => v).sort((a, b) => a - b);
@@ -114,10 +120,11 @@ function buildCalendar(props: CalendarHeatmapProps, ctx: BuildContext): Scene {
 
 /* ---- matrix ---- */
 
-export interface MatrixProps<T = any> extends CommonProps {
+export interface MatrixProps<T = any> extends CommonProps, AxisLabelProps {
   data: T[];
   x?: Accessor<T>;
   y?: Accessor<T>;
+  /** Default `"value"`. Rows for the same cell are added together. */
   value?: Accessor<T>;
   /** Two hues around a midpoint, for values with a direction. */
   diverging?: boolean;
@@ -135,26 +142,32 @@ function buildMatrix(props: MatrixProps, ctx: BuildContext): Scene {
   const xs = unique(data.map((d, i) => String(getX(d, i))));
   const ys = unique(data.map((d, i) => String(getY(d, i))));
   const cells = new Map<string, { v: number; datum: unknown }>();
+  const repeated: string[] = [];
   data.forEach((d, i) => {
     const v = num(getValue(d, i));
-    if (v !== null) cells.set(`${getX(d, i)}\u0000${getY(d, i)}`, { v, datum: d });
+    if (v === null) return;
+    const key = `${getX(d, i)}\u0000${getY(d, i)}`;
+    const old = cells.get(key);
+    if (old) repeated.push(key.replace('\u0000', ', '));
+    cells.set(key, old ? { v: old.v + v, datum: [old.datum, d].flat() } : { v, datum: d });
   });
   const found = extent([...cells.values()].map((c) => c.v));
   if (!found) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const left = Math.min(ctx.width * 0.35, maxOf(ys.map((n) => ctx.metrics.measure(n))) + 10);
-  const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 10, right: 2, top: 2 });
+  const room = titleRoom(ctx, props);
+  const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 10 + room.bottom, right: 2, top: 2 + room.top });
   const w = plot.width / xs.length;
   const h = plot.height / ys.length;
   const mid = props.midpoint ?? 0;
   const [lo, hi] = props.domain ?? found;
   const reach = Math.max(Math.abs(hi - mid), Math.abs(lo - mid)) || 1;
   const marks: Mark[] = [];
-  const labels: Label[] = [];
+  const labels: Label[] = titleLabels(ctx, plot, props);
   const hits: Hit[] = [];
-  const every = Math.max(1, Math.ceil((maxOf(xs.map((n) => ctx.metrics.measure(n))) + 6) / w));
+  const { every, maxWidth } = spacedNames(xs, w, ctx);
   xs.forEach((name, i) => {
-    if (i % every === 0) labels.push({ x: plot.left + w * (i + 0.5), y: plot.bottom + 5, text: name, anchor: 'middle', baseline: 'top' });
+    if (i % every === 0) labels.push({ x: plot.left + w * (i + 0.5), y: plot.bottom + 5, text: name, anchor: 'middle', baseline: 'top', maxWidth });
   });
   ys.forEach((yName, j) => {
     labels.push({ x: plot.left - 6, y: plot.top + h * (j + 0.5), text: yName, anchor: 'end', baseline: 'middle', maxWidth: left - 6 });
@@ -177,12 +190,13 @@ function buildMatrix(props: MatrixProps, ctx: BuildContext): Scene {
     table: { columns: ['', ...xs], rows: ys.map((y) => [y, ...xs.map((x) => (cells.has(`${x}\u0000${y}`) ? format(cells.get(`${x}\u0000${y}`)!.v) : '—'))]) },
     summary: describe(props.label, cells.size, 'cell', `, from ${format(found[0])} to ${format(found[1])}`),
     stepY: xs.length,
+    warnings: repeated.length ? [mergedWarning(repeated)] : undefined,
   };
 }
 
 /* ---- timeline ---- */
 
-export interface TimelineProps<T = any> extends CommonProps {
+export interface TimelineProps<T = any> extends CommonProps, Pick<AxisLabelProps, 'xLabel'> {
   /** One bar per row of data. */
   data: T[];
   /** Row name. Rows with the same name share a lane. Default `"label"`. */
@@ -202,32 +216,36 @@ function buildTimeline(props: TimelineProps, ctx: BuildContext): Scene {
   const getSeries = props.series !== undefined ? accessor(props.series, 'series') : null;
   const data = props.data ?? [];
   const x = xValues([...data.map((d, i) => getStart(d, i)), ...data.map((d, i) => getEnd(d, i))], props.formatX);
+  const backwards: string[] = [];
   const rows = data.flatMap((d, i) => {
     const a = x.at(getStart(d, i));
     const b = x.at(getEnd(d, i));
-    return a === null || b === null ? [] : [{ name: String(getName(d, i)), a, b, series: getSeries ? String(getSeries(d, i)) : '', datum: d as unknown }];
+    if (a !== null && b !== null && b < a) backwards.push(String(getName(d, i)));
+    return a === null || b === null ? [] : [{ name: String(getName(d, i)), a: Math.min(a, b), b: Math.max(a, b), series: getSeries ? String(getSeries(d, i)) : '', datum: d as unknown }];
   });
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const lanes = unique(rows.map((r) => r.name));
+  const laneOf = new Map(lanes.map((n, i) => [n, i]));
   const series = unique(rows.map((r) => r.series));
+  const seriesOf = new Map(series.map((n, i) => [n, i]));
   const left = Math.min(ctx.width * 0.35, maxOf(lanes.map((n) => ctx.metrics.measure(n))) + 12);
-  const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 12 });
+  const plot = plotArea(ctx, { left, bottom: ctx.metrics.fontSize + 12 + titleRoom(ctx, props).bottom });
   const marker = props.marker === undefined ? null : x.at(props.marker);
   const positions = rows.flatMap((r) => [r.a, r.b]).concat(marker === null ? [] : [marker]);
   const axis = xScale(x, positions, plot, ctx);
   const step = plot.height / lanes.length;
   const marks: Mark[] = [...axis.marks];
-  const labels: Label[] = [...axis.labels];
+  const labels: Label[] = [...axis.labels, ...titleLabels(ctx, plot, { xLabel: props.xLabel })];
   lanes.forEach((name, i) => {
     labels.push({ x: plot.left - 8, y: plot.top + step * (i + 0.5), text: name, anchor: 'end', baseline: 'middle', kind: 'label', maxWidth: left - 8 });
     marks.push(gridLine([plot.left, plot.top + step * (i + 1), plot.right, plot.top + step * (i + 1)]));
   });
   const hits: Hit[] = rows.map((r) => {
-    const y = plot.top + step * lanes.indexOf(r.name) + step * 0.2;
+    const y = plot.top + step * laneOf.get(r.name)! + step * 0.2;
     const h = step * 0.6;
     const left2 = axis.scale(r.a);
     const w = Math.max(2, axis.scale(r.b) - left2);
-    const s = series.indexOf(r.series);
+    const s = seriesOf.get(r.series)!;
     marks.push({ type: 'rect', x: left2, y, w, h, radius: ctx.metrics.radius, fill: seriesColor(s), series: s, pattern: 'auto', from: 'left', key: `${r.name}|${r.a}` });
     return { x: left2 + w / 2, y: y + h / 2, box: [left2, y, w, h], title: r.name, rows: [{ label: 'From', value: x.format(r.a), color: seriesColor(s) }, { label: 'To', value: x.format(r.b) }, ...(r.series ? [{ label: 'Kind', value: r.series }] : [])], datum: r.datum };
   });
@@ -239,15 +257,19 @@ function buildTimeline(props: TimelineProps, ctx: BuildContext): Scene {
     legend: seriesLegend(series),
     table: { columns: ['Name', 'From', 'To'], rows: rows.map((r) => [r.name, x.format(r.a), x.format(r.b)]) },
     summary: describe(props.label, rows.length, 'span', ` over ${lanes.length} rows`),
+    warnings: backwards.length ? [`${backwards.length} span${backwards.length === 1 ? ' ends' : 's end'} before ${backwards.length === 1 ? 'it starts' : 'they start'} (${backwards.slice(0, 3).map((n) => `"${n}"`).join(', ')}). Drawn from the earlier date to the later.`] : undefined,
   };
 }
 
 /* ---- candlestick ---- */
 
-export interface CandlestickProps<T = any> extends CommonProps {
+export interface CandlestickProps<T = any> extends CommonProps, AxisLabelProps, ZoomProps, AnnotationProps {
   /** `{ date, open, high, low, close }` */
   data: T[];
+  /** Default `"date"`. */
   x?: Accessor<T>;
+  /** `log` makes equal percentage moves equal in height. */
+  yScale?: 'linear' | 'log';
   yDomain?: [number, number];
   formatValue?: (v: number) => string;
 }
@@ -269,13 +291,25 @@ function buildCandlestick(props: CandlestickProps, ctx: BuildContext): Scene {
   if (!rows.length) return emptyScene(`${props.label}. No data.`);
   const format = props.formatValue ?? formatNumber;
   const found = extent(rows.flatMap((r) => [r.h, r.l]))!;
-  const frame = valueFrame(ctx, { y: { data: found, domain: props.yDomain ?? niceDomain(found), format } });
+  const log = props.yScale === 'log' && found[0] > 0;
+  const shown = ctx.range ? rows.filter((r) => r.at >= ctx.range![0] && r.at <= ctx.range![1]) : rows;
+  const reach = extent([...(shown.length ? shown : rows).flatMap((r) => [r.h, r.l]), ...annotatedValues(props.annotations).filter((v) => !log || v > 0)])!;
+  const frame = valueFrame(ctx, { y: { data: reach, domain: props.yDomain, format: props.formatValue, log }, xLabel: props.xLabel, yLabel: props.yLabel });
   const first = rows[0].at;
   const last = rows[rows.length - 1].at;
   const spacing = Math.min(minOf(rows.slice(1).map((r, i) => r.at - rows[i].at).filter((d) => d > 0)), Math.max(1, last - first));
   const axis = xScale(x, rows.map((r) => r.at), frame.plot, ctx, [first - spacing / 2, last + spacing / 2]);
   const w = Math.max(1, Math.min(18, Math.abs(axis.scale(first + spacing) - axis.scale(first)) * 0.65));
-  const marks: Mark[] = [...frame.marks, ...axis.marks];
+  const notes = annotate(props.annotations, {
+    plot: frame.plot,
+    ctx,
+    x: (v) => {
+      const at = x.at(v);
+      return at === null ? null : [axis.scale(at), axis.scale(at)];
+    },
+    y: frame.y,
+  });
+  const marks: Mark[] = [...frame.marks, ...axis.marks, ...notes.under];
   const hits: Hit[] = rows.map((r) => {
     const cx = axis.scale(r.at);
     const up = r.c >= r.o;
@@ -286,14 +320,21 @@ function buildCandlestick(props: CandlestickProps, ctx: BuildContext): Scene {
     marks.push({ type: 'rect', x: cx - w / 2, y: top, w, h: Math.max(1, frame.y(Math.min(r.o, r.c)) - top), fill: up ? 'surface' : color, stroke: color, strokeWidth: 1.25, key: `${r.at}` });
     return { x: cx, y: top, title: x.format(r.at), rows: [{ label: 'Open', value: format(r.o) }, { label: 'High', value: format(r.h) }, { label: 'Low', value: format(r.l) }, { label: 'Close', value: format(r.c), color }], datum: r.datum };
   });
-  return {
-    marks,
-    labels: [...frame.labels, ...axis.labels],
-    hits,
-    table: { columns: ['Date', 'Open', 'High', 'Low', 'Close'], rows: rows.map((r) => [x.format(r.at), format(r.o), format(r.h), format(r.l), format(r.c)]) },
-    summary: describe(props.label, rows.length, 'period', `, between ${format(found[0])} and ${format(found[1])}`),
-    crosshair: 'x',
-  };
+  marks.push(...notes.over);
+  return trim(
+    {
+      marks,
+      labels: [...frame.labels, ...axis.labels, ...notes.labels],
+      hits,
+      table: { columns: ['Date', 'Open', 'High', 'Low', 'Close'], rows: rows.map((r) => [x.format(r.at), format(r.o), format(r.h), format(r.l), format(r.c)]) },
+      summary: describe(props.label, rows.length, 'period', `, between ${format(found[0])} and ${format(found[1])}`) + notes.summary,
+      crosshair: 'x',
+      xAxis: axis.axis,
+      warnings: [...(props.yScale === 'log' && !log ? ['Prices of zero or less can\'t be shown on a log scale, so this one is linear.'] : []), ...notes.warnings],
+    },
+    frame.plot,
+    props.yDomain !== undefined || ctx.range !== undefined,
+  );
 }
 
 export const calendarDef: ChartDef<CalendarHeatmapProps> = {
