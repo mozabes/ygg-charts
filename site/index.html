@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ygg-charts</title>
     <!-- Pick the theme before the first paint, as the ThemeToggle will: the saved choice, else light.
+         The key is this site's own: every mozabes.github.io site shares one localStorage.
          Without this a dark system shows the night colours until the app has loaded. -->
     <script>
       (() => {
         let dark = false;
         try {
-          dark = localStorage.getItem('ygg-theme') === 'dark';
+          dark = localStorage.getItem('ygg-charts-theme') === 'dark';
         } catch {}
         document.documentElement.className = dark ? 'ygg-theme-dark yggc-theme-paper-dark' : 'ygg-theme-light';
       })();

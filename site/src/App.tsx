@@ -54,7 +54,7 @@ function Page({ path }: { path: string }) {
         plainLinks
         linksAlign="end"
         brand={<Link href="/" variant="muted" className="brand"><img className="mark" src={`${BASE}/favicon.svg`} alt="" />ygg-charts</Link>}
-        actions={<ThemeToggle target="html" defaultTheme="light" />}
+        actions={<ThemeToggle target="html" defaultTheme="light" storageKey="ygg-charts-theme" />}
       >
         {link('/charts', 'Charts')}
         {link('/theming', 'Theming')}

@@ -63,6 +63,7 @@ html:root body {
 body {
   margin: 0;
   --ygg-section-space: var(--ygg-spacing-large);
+  --ygg-toggle-group-gap: var(--ygg-spacing-small);
 }
 .chart-card {
   outline: 1px solid var(--hair);
