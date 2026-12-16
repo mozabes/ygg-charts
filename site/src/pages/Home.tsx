@@ -23,7 +23,7 @@ export function Home() {
         }
       />
       <Container>
-        <Stack gap="large" padding="medium">
+        <Stack gap="large" className="page">
           <Grid minColumnWidth="22rem" gap="large" className="feature-list">
             {FEATURED.map((id) => <ChartCard key={id} sample={byId(id)} height={260} linked />)}
           </Grid>

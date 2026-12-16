@@ -46,9 +46,9 @@ function Playground() {
 export function Agents() {
   return (
     <>
-      <Hero contained size="compact" title="For agents" lede="What a coding agent needs to pick a chart, learn its props and check its own work, and what an app needs to let a model draw one." />
+      <Hero contained="medium" size="compact" title="For agents" lede="What a coding agent needs to pick a chart, learn its props and check its own work, and what an app needs to let a model draw one." />
       <Container size="medium">
-        <Stack gap="large" padding="medium">
+        <Stack gap="large" className="page">
           <Section title="Point your project at it" rule>
             <Text>This writes the commands below into your project's AGENTS.md or CLAUDE.md.</Text>
             {block('sh', 'npx --no-install ygg-charts init')}

@@ -64,7 +64,7 @@ export function Theming() {
     <>
       <Hero contained size="compact" title="Theming" lede="From a few CSS variables to your own WGSL. Change anything here and copy what it prints." />
       <Container>
-        <Stack gap="large" padding="medium">
+        <Stack gap="large" className="page">
           <Section title="What you can change" rule>
             <SimpleTable>
               <thead><tr><th>Part</th><th>What you change</th><th>Canvas 2D fallback</th></tr></thead>

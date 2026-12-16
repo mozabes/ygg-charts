@@ -66,6 +66,7 @@ describe('layers', () => {
   it('report what is wrong with a layer, by its place', () => {
     const check = (props: Record<string, unknown>) => checkSpec({ chart: 'LayerChart', label: 'L', data: months, x: 'm', ...props });
     expect(check({ layers: pair }).ok).toBe(true);
+    expect(check({ layers: pair, zoom: true }).warnings.join()).toContain('`zoom` does nothing');
     expect(check({}).errors.join()).toContain('`layers` is required');
     expect(check({ layers: [{ chart: 'Sankey' }] }).errors.join()).toContain('A layer can be BarChart');
     expect(check({ layers: [{ chart: 'BarChart', y: 'snow' }] }).errors.join()).toContain('layers[0]: `y` reads "snow"');

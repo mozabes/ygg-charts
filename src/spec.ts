@@ -172,6 +172,7 @@ export function checkSpec(spec: ChartSpec, { width = 640 }: { width?: number } =
       report.summary = scene.summary;
       report.table = { columns: scene.table.columns, rows: scene.table.rows };
       report.warnings.push(...(scene.warnings ?? []));
+      if (props.zoom && !scene.xAxis && !scene.empty && props.facet === undefined) report.warnings.push('`zoom` does nothing here: it needs dates or numbers along x, not names.');
       if (given.link !== undefined && !scene.xs && !scene.empty) report.warnings.push(`\`link\` does nothing on ${spec.chart}: it has no x to share.`);
       if ((scene.legend?.length ?? 0) > 8) report.warnings.push(`${scene.legend!.length} colours are needed and there are 8, so some repeat. Group the smallest into "Other", or use \`facet\` where the chart has it.`);
       const unfilled = Array.isArray(props.data) && !props.data.length;

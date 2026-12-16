@@ -16,9 +16,9 @@ const block = (language: string, code: string) => <Code block language={language
 export function Guide() {
   return (
     <>
-      <Hero contained size="compact" title="Guide" lede="Installing, using it with your framework, accessibility, and how a chart is put together." />
+      <Hero contained="medium" size="compact" title="Guide" lede="Installing, using it with your framework, accessibility, and how a chart is put together." />
       <Container size="medium">
-        <Stack gap="large" padding="medium">
+        <Stack gap="large" className="page">
           <Section title="Install" rule>
             <Text>The package is not on a registry yet. Build it and pack it, then depend on the tarball.</Text>
             {block('sh', 'yarn build\nnpm pack')}

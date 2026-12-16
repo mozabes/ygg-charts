@@ -528,15 +528,21 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
   };
 
   /** When the page last scrolled past under the pointer: a scroll that began elsewhere carries on. */
-  let passing = 0;
+  let passing = -Infinity;
+  /** Which way it was going. Turning back, or moving the pointer, means the reader has stopped here. */
+  let passingWay = 0;
   /** When the wheel last zoomed or moved the chart. It stays with the chart until it rests, so the page doesn't lurch at the end. */
   let holding = 0;
+  const pass = (event: WheelEvent) => {
+    passing = event.timeStamp;
+    passingWay = Math.sign(event.deltaY);
+  };
   const onWheel = (event: WheelEvent) => {
     const unit = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? height : 1;
     const [dx, dy] = [event.deltaX * unit, event.deltaY * unit];
     // A trackpad pinch arrives as a wheel with Ctrl held. Left alone, the browser zooms the whole page.
     const pinch = event.ctrlKey || event.metaKey;
-    if (!pinch && event.timeStamp - passing < 250) {
+    if (!pinch && event.timeStamp - passing < 250 && Math.sign(dy) === passingWay) {
       passing = event.timeStamp;
       return;
     }
@@ -547,10 +553,10 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     if (used || pinch || range || event.timeStamp - holding < 300) {
       event.preventDefault();
       holding = event.timeStamp;
-    } else passing = event.timeStamp;
+    } else pass(event);
   };
   const onPageScroll = (event: WheelEvent) => {
-    if (!plot.contains(event.target as Node)) passing = event.timeStamp;
+    if (!plot.contains(event.target as Node)) pass(event);
   };
   let wheeling = false;
   const listenWheel = (on: boolean) => {
@@ -631,6 +637,8 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     endPick();
   });
   plot.addEventListener('pointermove', (event) => {
+    // A page scrolling under a still pointer also sends moves, but those go no distance.
+    if (event.movementX || event.movementY) passing = -Infinity;
     if (fingers.size >= 2) {
       if (fingers.size > 2 || !fingers.has(event.pointerId)) return;
       const before = spread();

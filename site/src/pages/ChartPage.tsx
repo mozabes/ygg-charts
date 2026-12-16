@@ -33,13 +33,15 @@ export function ChartPage({ sample }: { sample: Sample }) {
   const [table, setTable] = useState(false);
   const [used, setUsed] = useState('');
   const [selected, setSelected] = useState('');
+  const [zoomable, setZoomable] = useState(false);
   const at = samples.indexOf(sample);
+  const takesZoom = (props.own as Record<string, Prop[]>)[sample.name].some((p) => p.name === 'zoom');
   const link = (s: Sample | undefined) => (s ? { title: s.name, href: `/charts/${s.id}` } : undefined);
   return (
     <>
       <Hero contained size="compact" eyebrow={sample.family} title={sample.name} lede={sample.note} />
       <Container>
-        <Stack gap="large" padding="medium">
+        <Stack gap="large" className="page">
           <Stack direction="row" gap="large" wrap align="center">
             <ToggleGroup aria-label="Renderer" value={renderer} onChange={(v) => v && setRenderer(v)} options={[{ value: 'auto', label: 'Auto' }, { value: 'webgpu', label: 'WebGPU' }, { value: 'canvas', label: 'Canvas 2D' }]} />
             <Switch label="Show data table" checked={table} onChange={(e) => setTable(e.target.checked)} />
@@ -47,17 +49,21 @@ export function ChartPage({ sample }: { sample: Sample }) {
           <Card className="chart-card">
             <div ref={(node) => {
               if (!node) return;
-              const read = () => setUsed(node.querySelector<HTMLElement>('.yggc')?.dataset.renderer ?? '');
+              const read = () => {
+                setUsed(node.querySelector<HTMLElement>('.yggc')?.dataset.renderer ?? '');
+                setZoomable(Boolean(node.querySelector('[data-zoom]')));
+              };
               const watch = new MutationObserver(read);
-              watch.observe(node, { subtree: true, attributes: true, attributeFilter: ['data-renderer'] });
+              watch.observe(node, { subtree: true, attributes: true, attributeFilter: ['data-renderer', 'data-zoom'] });
               read();
               return () => watch.disconnect();
             }}>
-              <Live sample={sample} renderer={renderer} table={table ? 'visible' : 'hidden'} height={sample.name === 'Sparkline' ? 64 : undefined} onSelect={(_: unknown, hit: { title: string }) => setSelected(hit.title)} />
+              <Live sample={sample} zoom={takesZoom || undefined} renderer={renderer} table={table ? 'visible' : 'hidden'} height={sample.name === 'Sparkline' ? 64 : undefined} onSelect={(_: unknown, hit: { title: string }) => setSelected(hit.title)} />
             </div>
           </Card>
           <Text size="small" tone="muted" aria-live="polite">
             Drawn with {used === 'webgpu' ? 'WebGPU' : used === 'canvas' ? 'Canvas 2D' : '…'}.{selected ? ` Selected: ${selected}.` : ' Click a mark, or press Enter on it, to select.'}
+            {zoomable && ' Scroll or pinch to zoom, drag to pick a stretch, double-click to reset.'}
           </Text>
           <Section title="Example" rule>
             <Frameworks name={sample.name} code={sample.code} />

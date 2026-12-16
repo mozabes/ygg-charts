@@ -26,14 +26,15 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<Streamgraph label="Harvest mix" data={rows} x="month" y="tons" series="crop" />`
 - **LayerChart** — Bars, lines, areas, points or candles on one x axis, with a second value axis if two units need it.
   `<LayerChart
-  label="Rain and temperature by month"
-  data={months}
-  x="month"
+  label="Rain and temperature in spring"
+  data={days}
+  x="date"
+  zoom
   yLabel="Rain (mm)"
   rightLabel="Temperature (°C)"
   layers={[
     { chart: 'BarChart', y: 'rain', label: 'Rain' },
-    { chart: 'LineChart', y: 'temperature', label: 'Temperature', axis: 'right', points: true },
+    { chart: 'LineChart', y: 'temperature', label: 'Temperature', axis: 'right' },
   ]}
 />`
 - **Sparkline** — A tiny trend for a tile or table cell.

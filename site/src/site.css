@@ -27,7 +27,7 @@ html:root body {
   --ygg-text-muted: var(--faded);
   --ygg-text-faint: var(--faded);
   --ygg-text-accent: var(--press);
-  --ygg-secondary-text-color: var(--faded);
+  --ygg-text-muted: var(--faded);
   --ygg-panel-background-color: var(--leaf);
   --ygg-panel-border-color: var(--hair);
   --ygg-card-border-color: var(--iron);
@@ -102,4 +102,8 @@ body {
 /* The four points that close the home page need air around them. */
 .closing {
   padding-block: var(--ygg-spacing-2x-large) 5rem;
+}
+/* Room above and below a page's content. The sides are the Container's, so content lines up with the Hero. */
+.page {
+  padding-block: var(--ygg-spacing-medium);
 }
