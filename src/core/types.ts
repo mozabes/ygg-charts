@@ -80,15 +80,15 @@ export interface Scene {
   /** One sentence saying what the chart shows, used as its description. */
   summary: string;
   empty?: boolean;
-  /** `x`: the readout follows the pointer's x only, with a vertical guide. `xy`: both guides. */
-  crosshair?: 'x' | 'xy';
+  /** `x`: the readout follows the pointer's x only, with a vertical guide. `xy`: both guides. `y`: as `x`, for a chart on its side. */
+  crosshair?: 'x' | 'xy' | 'y';
   /** How far through `hits` the up and down arrows move (grids). Left/right move by `stepX`. */
   stepX?: number;
   stepY?: number;
   /** What the chart left out, added together or could not place. `checkSpec` reports these. */
   warnings?: string[];
   /** The value ranges drawn, so small multiples can share them. */
-  domain?: { x?: [number, number]; y?: [number, number] };
+  domain?: { x?: [number, number]; y?: [number, number]; right?: [number, number] };
   /** Present when a stretch of x can be picked: turns plot pixels into x positions. */
   xAxis?: XAxis;
   /** What `at` on the hits means. Present on charts that can share a cursor. */
@@ -153,6 +153,8 @@ export interface Frame {
   plot: { left: number; top: number; right: number; bottom: number; width: number; height: number };
   x: [number, number];
   y: [number, number];
+  /** The whole will be laid on its side, so a bar's width on the page is its height here. */
+  turned?: boolean;
 }
 
 export interface Share {
@@ -161,6 +163,8 @@ export interface Share {
   series?: string[];
   x?: [number, number];
   y?: [number, number];
+  /** The second value axis. */
+  right?: [number, number];
 }
 
 /** A chart: a pure function from props and size to a scene. Framework wrappers need only this. */
@@ -183,7 +187,7 @@ export interface CommonProps {
   /** Where the data table goes: for screen readers only, behind a disclosure, or always shown. */
   table?: 'hidden' | 'details' | 'visible';
   legend?: boolean;
-  /** Charts given the same name share a cursor: pointing at an x on one shows the values there on all. For charts with x along the bottom, and CalendarHeatmap. */
+  /** Charts given the same name share a cursor: pointing at an x on one shows the values there on all, and those with `zoom` zoom together. For charts with x along the bottom, and CalendarHeatmap. */
   link?: string;
   animate?: boolean;
   /** How numbers are written: `"percent"`, `"compact"`, `"integer"`, a currency code such as `"USD"`, or `{ decimals, prefix, suffix, ... }`. */

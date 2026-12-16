@@ -75,8 +75,9 @@ export interface XYOptions extends AxisTitles {
 export function valueFrame(ctx: BuildContext, options: XYOptions) {
   if (ctx.frame) {
     const { plot, y: domain } = ctx.frame;
-    const y = linear(domain, [plot.bottom, plot.top]);
-    return { plot, y, domain, marks: [] as Mark[], labels: [] as Label[], values: [] as number[], zeroY: y(Math.max(domain[0], Math.min(domain[1], 0))) };
+    const { log } = options.y;
+    const y = (log ? logScale : linear)(domain, [plot.bottom, plot.top]);
+    return { plot, y, domain, marks: [] as Mark[], labels: [] as Label[], values: [] as number[], zeroY: log ? plot.bottom : y(Math.max(domain[0], Math.min(domain[1], 0))) };
   }
   const { log } = options.y;
   const domain = valueDomain({ ...options.y, domain: options.y.domain ?? ctx.share?.y });

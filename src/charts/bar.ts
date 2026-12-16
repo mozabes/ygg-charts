@@ -155,6 +155,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
   const valueRoom = props.values ? (props.horizontal ? maxOf(totals.map((v) => ctx.metrics.measure(write(v)))) + 12 : ctx.metrics.fontSize + 8) : undefined;
   const frame = categoryFrame(ctx, names, reach, { horizontal: props.horizontal, domain: props.yDomain, format: share ? percent : props.formatValue, valueRoom, at: { x, slots }, xLabel: props.xLabel, yLabel: props.yLabel });
   const { plot } = frame;
+  const flat = props.horizontal || ctx.frame?.turned;
   const gap = Math.min(frame.step * 0.25, 14);
   const band = Math.max(1, frame.step - gap);
   const each = stacked ? band : band / sets.length;
@@ -223,9 +224,9 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
         const text = format(entry.v);
         const tip = frame.scale(entry.v >= 0 ? Math.max(entry.v, entry.high ?? entry.v) : Math.min(entry.v, entry.low ?? entry.v));
         if (props.horizontal) labels.push({ x: tip + (entry.v >= 0 ? 4 : -4), y: middle, text, anchor: entry.v >= 0 ? 'start' : 'end', baseline: 'middle', kind: 'value', inverted: crossed });
-        else if (ctx.metrics.measure(text) <= each + gap) labels.push({ x: middle, y: tip + (entry.v >= 0 ? -3 : 3), text, anchor: 'middle', baseline: entry.v >= 0 ? 'bottom' : 'top', kind: 'value', inverted: crossed });
+        else if ((ctx.frame?.turned ? ctx.metrics.fontSize : ctx.metrics.measure(text)) <= each + gap) labels.push({ x: middle, y: tip + (entry.v >= 0 ? -3 : 3), text, anchor: 'middle', baseline: entry.v >= 0 ? 'bottom' : 'top', kind: 'value', inverted: crossed });
       }
-      if (props.values && share && ctx.metrics.measure(percent(v)) + 4 <= (props.horizontal ? length : thickness) && (props.horizontal ? thickness : length) > ctx.metrics.fontSize + 4) {
+      if (props.values && share && ctx.metrics.measure(percent(v)) + 4 <= (flat ? length : thickness) && (flat ? thickness : length) > ctx.metrics.fontSize + 4) {
         labels.push({ x: rect[0] + rect[2] / 2, y: rect[1] + rect[3] / 2, text: percent(v), anchor: 'middle', baseline: 'middle', kind: 'value', inverted: true });
       }
     });
@@ -233,7 +234,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
       const end = frame.scale(up);
       const text = format(up + down);
       if (props.horizontal) labels.push({ x: end + 4, y: frame.start(i) + frame.step / 2, text, anchor: 'start', baseline: 'middle', kind: 'value' });
-      else if (ctx.metrics.measure(text) <= frame.step) labels.push({ x: frame.start(i) + frame.step / 2, y: end - 3, text, anchor: 'middle', baseline: 'bottom', kind: 'value' });
+      else if ((ctx.frame?.turned ? ctx.metrics.fontSize : ctx.metrics.measure(text)) <= frame.step) labels.push({ x: frame.start(i) + frame.step / 2, y: end - 3, text, anchor: 'middle', baseline: 'bottom', kind: 'value' });
     }
   });
 

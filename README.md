@@ -63,8 +63,8 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 - **Notes:** `annotations` for reference lines, shaded ranges and labelled points.
 - **Uncertainty:** `low` and `high` shade a range on LineChart and draw error bars on BarChart and ScatterChart.
 - **Lines over bars:** `lines={['budget']}` on BarChart, on the same axis.
-- **Layers:** `LayerChart` draws bars, lines, areas, points and candles on one x axis, with a right axis for a second unit.
-- **Linked charts:** charts with the same `link` share a cursor, across frameworks and chart types.
+- **Layers:** `LayerChart` draws bars, lines, areas, points and candles on one x axis, with a right axis for a second unit. It can lie on its side, use log scales and split into small multiples.
+- **Linked charts:** charts with the same `link` share a cursor and zoom together, across frameworks and chart types.
 - **100% stacks:** `mode="percent"` on BarChart, `stack="percent"` on AreaChart.
 - **Log scales:** `yScale="log"` on LineChart, ScatterChart (also `xScale`), BoxPlot and Candlestick.
 - **Small multiples:** `facet="region"` on LineChart, AreaChart, Streamgraph, BarChart, ScatterChart and Histogram.

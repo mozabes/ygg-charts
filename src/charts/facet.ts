@@ -8,7 +8,26 @@ import { groups, type FacetProps } from './shared';
 const GAP = 18;
 const PANEL = 190;
 
-type Faceted = CommonProps & FacetProps & { data: any[]; x?: any; series?: any };
+type Faceted = CommonProps & FacetProps & { data?: any[]; x?: any; series?: any };
+
+/** How to split a chart into panels. The default splits `data`. */
+export interface Split<P> {
+  /** The panels' names, in order. */
+  names(props: P): string[];
+  /** Every x in all panels. */
+  xs(props: P): unknown[];
+  /** The props of one panel. */
+  pick(props: P, name: string): P;
+}
+
+const byData: Split<any> = {
+  names: (props) => groups(props.data ?? [], accessor<any>(props.facet, 'facet')).map((g) => g.name),
+  xs: (props) => (props.data ?? []).map(accessor<any>(props.x, 'x')),
+  pick: (props, name) => {
+    const by = accessor<any>(props.facet, 'facet');
+    return { ...props, data: props.data.filter((d: any, i: number) => String(by(d, i)) === name) };
+  },
+};
 
 const layout = (width: number, count: number, columns?: number) => {
   const across = Math.min(count, Math.max(1, Math.floor(columns ?? width / 180)));
@@ -39,26 +58,25 @@ function shiftHit(hit: Hit, dx: number, dy: number): Hit {
   return hit;
 }
 
-function buildPanels<P extends Faceted>(build: ChartDef<P>['build'], props: P, ctx: BuildContext): Scene {
-  const { facet, columns, ...rest } = props;
-  const own = rest as unknown as P;
+function buildPanels<P extends Faceted>(build: ChartDef<P>['build'], props: P, ctx: BuildContext, split: Split<P>): Scene {
+  const { facet, columns } = props;
+  const whole = { facet: undefined, columns: undefined };
   const data = props.data ?? [];
-  const sets = groups(data, accessor<any>(facet, 'facet'));
-  if (!sets.length) return build(own, ctx);
+  const sets = split.names(props).map((name) => ({ name, props: { ...split.pick(props, name), ...whole } }));
+  if (!sets.length) return build({ ...props, ...whole }, ctx);
 
-  const getX = accessor<any>(props.x, 'x');
   const getSeries = props.series === undefined ? null : accessor<any>(props.series, 'series');
   const { across, down } = layout(ctx.width, sets.length, columns);
   const head = ctx.metrics.fontSize + 10;
   const width = (ctx.width - GAP * (across - 1)) / across;
   const height = Math.max(40, (ctx.height - GAP * (down - 1)) / down - head);
-  const share = { xs: data.map(getX), series: getSeries ? unique(data.map((d, i) => String(getSeries(d, i)))) : undefined };
-  const panel = (items: any[], more: Partial<BuildContext['share']>) => build({ ...own, data: items }, { ...ctx, width, height, range: undefined, share: { ...share, ...more } });
+  const share = { xs: split.xs(props), series: getSeries ? unique(data.map((d, i) => String(getSeries(d, i)))) : undefined };
+  const panel = (own: P, more: Partial<BuildContext['share']>) => build(own, { ...ctx, width, height, range: undefined, share: { ...share, ...more } });
 
   // Once to learn each panel's ranges, once more on what they have in common.
-  const alone = sets.map((s) => panel(s.items, {}));
-  const common = (axis: 'x' | 'y') => extent(alone.flatMap((s) => s.domain?.[axis] ?? [])) ?? undefined;
-  const scenes = sets.map((s) => panel(s.items, { x: common('x'), y: common('y') }));
+  const alone = sets.map((s) => panel(s.props, {}));
+  const common = (axis: 'x' | 'y' | 'right') => extent(alone.flatMap((s) => s.domain?.[axis] ?? [])) ?? undefined;
+  const scenes = sets.map((s) => panel(s.props, { x: common('x'), y: common('y'), right: common('right') }));
 
   const marks: Mark[] = [];
   const labels: Label[] = [];
@@ -82,7 +100,8 @@ function buildPanels<P extends Faceted>(build: ChartDef<P>['build'], props: P, c
     labels,
     hits,
     panels,
-    legend: filled.legend,
+    // A panel may lack some of the series.
+    legend: scenes.reduce((most, s) => ((s.legend?.length ?? 0) > (most?.length ?? 0) ? s.legend : most), filled.legend),
     crosshair: filled.crosshair,
     xs: filled.xs,
     stepX: filled.stepX,
@@ -99,15 +118,14 @@ function buildPanels<P extends Faceted>(build: ChartDef<P>['build'], props: P, c
 }
 
 /** Give a chart the `facet` and `columns` props. */
-export function faceted<P extends Faceted>(def: ChartDef<P>): ChartDef<P> {
+export function faceted<P extends Faceted>(def: ChartDef<P>, split: Split<P> = byData): ChartDef<P> {
   return {
     ...def,
-    build: (props, ctx) => (props.facet === undefined ? def.build(props, ctx) : buildPanels(def.build, props, ctx)),
+    build: (props, ctx) => (props.facet === undefined ? def.build(props, ctx) : buildPanels(def.build, props, ctx, split)),
     defaultHeight: (width, props) => {
       const plain = typeof def.defaultHeight === 'function' ? def.defaultHeight(width, props) : def.defaultHeight;
       if (props.facet === undefined) return plain;
-      const by = accessor<any>(props.facet, 'facet');
-      const count = new Set((props.data ?? []).map((d, i) => String(by(d, i)))).size;
+      const count = split.names(props).length;
       return count ? layout(width, count, props.columns).down * PANEL : plain;
     },
   };

@@ -40,7 +40,7 @@ export function Guide() {
                 <Stack gap="large">
                   <Stack gap="small">
                     <Heading level={3} size="large">Linked charts</Heading>
-                    <Text size="small" tone="muted"><Note>Charts with the same `link` share a cursor. Point at one to read both.</Note></Text>
+                    <Text size="small" tone="muted"><Note>Charts with the same `link` share a cursor, and those with `zoom` zoom together. Point at one to read both.</Note></Text>
                   </Stack>
                   {linkedCharts.map((spec) => <Feature key={spec.chart} spec={spec} />)}
                 </Stack>

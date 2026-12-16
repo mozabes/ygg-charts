@@ -138,6 +138,29 @@ export const Linked: Story = {
   },
 };
 
+const days = Array.from({ length: 60 }, (_, i) => ({ x: i, a: Math.sin(i / 6) + 2, b: Math.cos(i / 6) + 2 }));
+
+export const LinkedZoom: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 32 }}>
+      {(['a', 'b'] as const).map((y) => createElement(chartFor(byId('line-chart')), { key: y, label: y, data: days, x: 'x', y, zoom: true, link: 'zoomed', animate: false } as never))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await drawn(canvasElement);
+    const [first, second] = [...canvasElement.querySelectorAll<HTMLElement>('.yggc')];
+    const reset = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.yggc-reset')!;
+    const ticks = (root: HTMLElement) => [...root.querySelectorAll('.yggc-label')].map((l) => l.textContent).join();
+    const plot = first.querySelector<HTMLElement>('.yggc-plot')!;
+    const { left, top, width } = plot.getBoundingClientRect();
+    plot.dispatchEvent(new WheelEvent('wheel', { clientX: left + width / 2, clientY: top + 60, deltaY: -300, bubbles: true, cancelable: true }));
+    await waitFor(() => expect(reset(second).hidden).toBe(false));
+    expect(ticks(second)).toBe(ticks(first));
+    await userEvent.click(reset(second));
+    await waitFor(() => expect(reset(first).hidden).toBe(true));
+  },
+};
+
 /** A destroyed chart must leave nothing behind on the shared GPU device, or it is never freed. */
 export const DestroyLetsGo: Story = {
   render: () => <div />,

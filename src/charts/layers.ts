@@ -1,13 +1,14 @@
 /** Several charts drawn on top of each other, on one x axis and one or two value axes. */
-import { axisLine, emptyScene, valueFrame } from '../core/frame';
-import { accessor, axisFormat, extent, linear, niceDomain, numberFormat, ticks, unique, maxOf, type Accessor, type NumberFormat } from '../core/math';
+import { axisLine, emptyScene, gridLine, plotArea, ticksX, titleLabels, titleRoom, valueDomain, valueFrame, type Plot } from '../core/frame';
+import { accessor, axisFormat, extent, formatCompact, formatNumber, linear, logScale, logTicks, niceDomain, niceLogDomain, numberFormat, ticks, unique, type Linear, maxOf, type Accessor, type NumberFormat } from '../core/math';
 import { lazyTable, type BuildContext, type ChartDef, type CommonProps, type Hit, type Label, type LegendItem, type Readout, type Scene } from '../core/types';
 import type { Color, Mark } from '../marks/types';
 import { annotate, annotatedValues, type AnnotationProps } from './annotate';
 import { barDef, type BarChartProps } from './bar';
+import { faceted, type Split } from './facet';
 import { areaDef, lineDef, type AreaChartProps, type LineChartProps } from './line';
 import { scatterDef, type ScatterProps } from './points';
-import { percent, seriesColor, slotSize, trim, xScale, xValues, type AxisLabelProps, type ZoomProps } from './shared';
+import { percent, seriesColor, slotSize, trim, xScale, xValues, type AxisLabelProps, type FacetProps, type ZoomProps } from './shared';
 import { candlestickDef, type CandlestickProps } from './time';
 
 const CHARTS = { BarChart: barDef, LineChart: lineDef, AreaChart: areaDef, ScatterChart: scatterDef, Candlestick: candlestickDef };
@@ -39,7 +40,7 @@ export type Layer<T = any> =
   | As<'ScatterChart', ScatterProps<T>, T>
   | As<'Candlestick', CandlestickProps<T>, T>;
 
-export interface LayerChartProps<T = any> extends CommonProps, AxisLabelProps, ZoomProps, AnnotationProps {
+export interface LayerChartProps<T = any> extends CommonProps, AxisLabelProps, ZoomProps, AnnotationProps, FacetProps<T> {
   /** Drawn in order, the last on top. Each is `{ chart, y, label, axis, ... }`, where `chart` is BarChart, LineChart, AreaChart, ScatterChart or Candlestick and the rest are its own props. */
   layers: Layer[];
   /** Rows for every layer that has none of its own. */
@@ -49,6 +50,12 @@ export interface LayerChartProps<T = any> extends CommonProps, AxisLabelProps, Z
   /** Title of the right axis, with its unit. */
   rightLabel?: string;
   yDomain?: [number, number];
+  /** `log` suits values that span several powers of ten. Not for bars and areas, which are read from zero. */
+  yScale?: 'linear' | 'log';
+  /** The same, for the right axis. */
+  rightScale?: 'linear' | 'log';
+  /** Lay x down the side. The right axis then runs along the top, and `zoom` does nothing. */
+  horizontal?: boolean;
   /** Fixed [low, high] for the right axis. Default: fitted to its layers, with ticks on the same grid lines as the left. */
   rightDomain?: [number, number];
   formatValue?: (v: number) => string;
@@ -60,11 +67,14 @@ interface Used {
   kind: LayerKind;
   name: string;
   right: boolean;
+  log: boolean;
   data: unknown[];
   getX: (d: any, i: number) => unknown;
   /** How its axis writes ticks, if it has a say. */
   write?: (v: number) => string;
   props: CommonProps;
+  /** Its series in every panel of small multiples, so colours agree between them. */
+  series?: string[];
 }
 
 /**
@@ -151,12 +161,14 @@ function read(part: Part, at: number): (Readout & { column: string })[] {
 
 const SYMBOL: Record<LayerKind, LegendItem['symbol']> = { BarChart: 'square', LineChart: 'line', AreaChart: 'square', ScatterChart: 'circle', Candlestick: 'square' };
 const WORD: Record<LayerKind, string> = { BarChart: 'bars', LineChart: 'line', AreaChart: 'area', ScatterChart: 'points', Candlestick: 'candles' };
+/** Read from zero, rather than by their shape. */
+const isSolid = (u: { kind: LayerKind }) => u.kind === 'BarChart' || u.kind === 'AreaChart';
 const isPercent = (u: Used) => u.layer.mode === 'percent' || u.layer.stack === 'percent';
 
 function prepare(props: LayerChartProps, warnings: string[]): Used[] {
   const list = (Array.isArray(props.layers) ? props.layers : []) as Record<string, any>[];
   const onlyRight = list.length > 0 && list.every((l) => l?.axis === 'right');
-  return list.flatMap((layer, i): Used[] => {
+  const found = list.flatMap((layer, i): Used[] => {
     const kind = layer?.chart as LayerKind;
     if (!Object.hasOwn(CHARTS, kind)) {
       warnings.push(`layers[${i}]: ${JSON.stringify(layer?.chart)} can't be a layer, so it isn't drawn. Use ${LAYER_KINDS.join(', ')}.`);
@@ -166,7 +178,7 @@ function prepare(props: LayerChartProps, warnings: string[]): Used[] {
     const own: Record<string, any> = { ...layer };
     const refused = WHOLE.filter((key) => own[key] !== undefined);
     for (const key of refused) delete own[key];
-    if (refused.length) warnings.push(`layers[${i}] ("${name}"): ${refused.map((k) => `\`${k}\``).join(', ')} ${refused.length === 1 ? 'is' : 'are'} ignored in a layer.${refused.includes('lines') ? ' Add a LineChart layer instead.' : ''}`);
+    if (refused.length) warnings.push(`layers[${i}] ("${name}"): ${refused.map((k) => `\`${k}\``).join(', ')} ${refused.length === 1 ? 'is' : 'are'} ignored in a layer.${refused.includes('lines') ? ' Add a LineChart layer instead.' : ''}${refused.includes('yScale') ? ' Set `yScale` or `rightScale` on the LayerChart.' : ''}`);
     if (own.stack === 'stream') {
       own.stack = 'stacked';
       warnings.push(`layers[${i}] ("${name}"): a stream has no value axis, so it is drawn as a plain stack.`);
@@ -175,69 +187,176 @@ function prepare(props: LayerChartProps, warnings: string[]): Used[] {
     const data = Array.isArray(layer.data) ? layer.data : (props.data ?? []);
     const x = layer.x ?? props.x;
     const write = layer.formatValue ?? (layer.format !== undefined ? numberFormat(layer.format) : right ? undefined : props.formatValue);
-    return [{ layer, kind, name, right, data, write, getX: accessor<any>(x, kind === 'Candlestick' ? 'date' : 'x'), props: { ...own, label: name, data, x, formatX: props.formatX, formatValue: write, format: undefined } as CommonProps }];
+    const log = (right || onlyRight ? props.rightScale : props.yScale) === 'log';
+    const series = own.seriesNames;
+    delete own.seriesNames;
+    return [{ layer, kind, name, right, log, series, data, write, getX: accessor<any>(x, kind === 'Candlestick' ? 'date' : 'x'), props: { ...own, label: name, data, x, formatX: props.formatX, formatValue: write, format: undefined } as CommonProps }];
   });
+  for (const right of [false, true]) {
+    const side = found.filter((u) => u.right === right && u.log);
+    const low = (u: Used) => u.kind === 'Candlestick' && u.data.some((d: any) => Number(d?.low) <= 0);
+    const stuck = side.filter((u) => isSolid(u) || low(u));
+    if (stuck.length) warnings.push(`A log scale has no zero, and ${stuck.map((u) => `"${u.name}"`).join(', ')} ${stuck.length === 1 ? 'needs' : 'need'} one, so that axis is linear.`);
+    for (const u of side) {
+      u.log = !stuck.length;
+      if (u.log && u.kind !== 'AreaChart' && u.kind !== 'BarChart') u.props = { ...u.props, yScale: 'log' } as CommonProps;
+    }
+  }
+  return found;
 }
+
+/** The plot, its value axes and where x runs, for one way up. Layers are always built upright, in `plot`. */
+interface Stage {
+  plot: Plot;
+  /** Where an x falls is not known yet; the value axes are. */
+  domain: [number, number];
+  right: [number, number] | null;
+  marks: Mark[];
+  labels: Label[];
+  /** A left value's place on the page. */
+  y: Linear;
+  /** The plot as the page shows it: the same, unless the chart lies on its side. */
+  page: Plot;
+}
+
+interface AxisPlan {
+  left: { domain: [number, number]; log: boolean; write?: (v: number) => string };
+  right: { data: [number, number]; log: boolean; write?: (v: number) => string; fixed: boolean } | null;
+  values: boolean;
+}
+
+function upright(props: LayerChartProps, ctx: BuildContext, plan: AxisPlan): Stage {
+  const { left, right } = plan;
+  const size = ctx.metrics.fontSize;
+  // Room above for values written over bars, and for the right title when there is no left one to make it.
+  const aloft = (plan.values ? size + 8 : 8) + (props.rightLabel && right && !props.yLabel ? size + 10 : 0);
+  const value = (room: number) => valueFrame({ ...ctx, share: undefined }, { y: { data: left.domain, domain: left.domain, format: left.write, log: left.log }, right: room, top: aloft, xLabel: props.xLabel, yLabel: props.yLabel });
+  let frame = value(8);
+  const labels: Label[] = [];
+  const marks: Mark[] = [];
+  let domain: [number, number] | null = null;
+  if (right) {
+    const plain = !right.fixed && !right.log && !left.log && frame.values.length > 1;
+    const found = plain ? alignTicks(frame.values, frame.domain, right.data) : null;
+    domain = found?.domain ?? right.data;
+    // A fixed range or a log scale has round numbers of its own, which rarely fall on the grid lines.
+    const values = found?.values ?? (right.log ? logTicks : ticks)(right.data, Math.max(2, frame.values.length));
+    const write = right.write ?? (right.log ? formatCompact : axisFormat(values));
+    frame = value(Math.ceil(maxOf(values.map((v) => ctx.metrics.measure(write(v))))) + 12);
+    const { plot } = frame;
+    const y = (right.log ? logScale : linear)(domain, [plot.bottom, plot.top]);
+    for (const v of values) {
+      if (!found) marks.push(axisLine([plot.right, y(v), plot.right + 4, y(v)]));
+      labels.push({ x: plot.right + 6, y: y(v), text: write(v), anchor: 'start', baseline: 'middle', kind: 'tick' });
+    }
+    marks.push(axisLine([plot.right, plot.top, plot.right, plot.bottom]));
+  }
+  return { plot: frame.plot, page: frame.plot, domain: frame.domain, right: domain, y: frame.y, marks: [...frame.marks, ...marks], labels: [...frame.labels, ...labels] };
+}
+
+/** On its side: x runs down the page, values to the right, and the second axis along the top. */
+function sideways(props: LayerChartProps, ctx: BuildContext, plan: AxisPlan, xLabels: (plot: Plot) => Label[]): Stage {
+  const { left, right } = plan;
+  const size = ctx.metrics.fontSize;
+  const titles = { xLabel: props.yLabel, yLabel: props.xLabel };
+  const top = 8 + (right ? size + 6 : 0) + (titles.yLabel || (right && props.rightLabel) ? size + 10 : 0);
+  const bottom = ctx.height - size - 12 - titleRoom(ctx, titles).bottom;
+  const along = Math.max(1, bottom - top);
+  const names = xLabels({ left: top, right: top + along, width: along, top: 0, bottom: 1, height: 1 });
+  const beside = Math.min(ctx.width * 0.4, Math.max(0, maxOf(names.map((l) => ctx.metrics.measure(l.text)))) + 10);
+  const ahead = plan.values ? ctx.metrics.measure((left.write ?? formatNumber)(left.domain[1])) + 12 : 14;
+  const page = plotArea(ctx, { left: beside, right: ahead, top, bottom: ctx.height - top - along });
+  const y = (left.log ? logScale : linear)(left.domain, [page.left, page.right]);
+  const marks: Mark[] = [];
+  const labels: Label[] = names.map((l) => ({ x: page.left - 6, y: l.x, text: l.text, anchor: 'end', baseline: 'middle', kind: 'tick', maxWidth: beside - 6 }));
+  const { values, write } = ticksX(y, ctx, left.write, left.log);
+  for (const v of values) {
+    marks.push(gridLine([y(v), page.top, y(v), page.bottom]));
+    labels.push({ x: y(v), y: page.bottom + 7, text: write(v), anchor: 'middle', baseline: 'top', kind: 'tick' });
+  }
+  const zero = left.log ? page.left : y(Math.max(left.domain[0], Math.min(left.domain[1], 0)));
+  marks.push(axisLine([zero, page.top, zero, page.bottom]));
+  let domain: [number, number] | null = null;
+  if (right) {
+    const found = !right.fixed && !right.log && !left.log && values.length > 1 ? alignTicks(values, left.domain, right.data) : null;
+    domain = found?.domain ?? right.data;
+    const over = (right.log ? logScale : linear)(domain, [page.left, page.right]);
+    const own = found ? { values: found.values, write: right.write ?? axisFormat(found.values) } : ticksX(over, ctx, right.write, right.log);
+    const widest = maxOf(own.values.map((v) => ctx.metrics.measure(own.write(v)))) + 8;
+    const apart = own.values.length > 1 ? Math.abs(over(own.values[1]) - over(own.values[0])) : Infinity;
+    const every = Math.max(1, Math.ceil(widest / apart));
+    own.values.forEach((v, i) => {
+      if (!found) marks.push(axisLine([over(v), page.top - 4, over(v), page.top]));
+      if (i % every === 0) labels.push({ x: over(v), y: page.top - 5, text: own.write(v), anchor: 'middle', baseline: 'bottom', kind: 'tick' });
+    });
+    marks.push(axisLine([page.left, page.top, page.right, page.top]));
+  }
+  labels.push(...titleLabels(ctx, page, titles));
+  // Upright, as the layers see it: x from the top of the page down, values from the page's left edge up.
+  const plot: Plot = { left: page.top, right: page.bottom, width: page.height, top: 0, bottom: page.width, height: page.width };
+  return { plot, page, domain: left.domain, right: domain, y, marks, labels };
+}
+
+/** A quarter turn, from the upright plot to the page. */
+function turnMark(m: Mark, page: Plot): Mark {
+  const over = (y: number) => page.right - y;
+  const points = (list: number[]) => list.map((_, i) => (i % 2 ? list[i - 1] : over(list[i + 1])));
+  switch (m.type) {
+    case 'rect':
+      return { ...m, x: over(m.y + m.h), y: m.x, w: m.h, h: m.w, from: m.from === 'bottom' ? 'left' : m.from };
+    case 'point':
+      return { ...m, x: over(m.y), y: m.x };
+    case 'band':
+      return { ...m, top: points(m.top), bottom: points(m.bottom) };
+    default:
+      return { ...m, points: points(m.points) };
+  }
+}
+/** Text stays level; what sat above a bar now follows its end. */
+const turnLabel = (l: Label, page: Plot): Label => ({ ...l, x: page.right - l.y, y: l.x, anchor: l.baseline === 'bottom' ? 'start' : l.baseline === 'top' ? 'end' : 'middle', baseline: 'middle', maxWidth: undefined });
 
 function buildLayers(props: LayerChartProps, ctx: BuildContext): Scene {
   const warnings: string[] = [];
   const all = prepare(props, warnings);
-  const xs = all.flatMap((u) => u.data.map(u.getX));
+  const xs = ctx.share?.xs ?? all.flatMap((u) => u.data.map(u.getX));
   const x = xValues(xs, props.formatX);
+  const turned = Boolean(props.horizontal);
+  const range = turned ? undefined : ctx.range;
   if (x.kind === 'category' && all.some((u) => u.data.length && xValues(u.data.map(u.getX)).kind !== 'category')) {
     warnings.push('Some layers have dates or numbers as x and others have names, so every x is drawn as a category, evenly spaced.');
   }
-  const build = (u: Used, more: Partial<BuildContext>) => (CHARTS[u.kind] as unknown as ChartDef<CommonProps>).build(u.props, { ...ctx, share: { xs }, ...more });
+  const build = (u: Used, frame?: BuildContext['frame']) => (CHARTS[u.kind] as unknown as ChartDef<CommonProps>).build(u.props, { ...ctx, range, share: { xs, series: u.series }, frame });
 
   // Once to learn each layer's reach, then once more on the axes they share.
-  const alone = all.map((u) => build(u, {}));
+  const alone = all.map((u) => build(u));
+  const panel = ctx.share !== undefined;
   const drawn = all.filter((u, i) => {
-    if (alone[i].empty) warnings.push(`"${u.name}" has nothing to draw.`);
+    if (alone[i].empty && !panel) warnings.push(`"${u.name}" has nothing to draw.`);
     return !alone[i].empty;
   });
   if (!drawn.length) return emptyScene(`${props.label}. No data.`, undefined, unique([...warnings, ...alone.flatMap((s) => s.warnings ?? [])]));
   const side = (right: boolean) => drawn.filter((u) => u.right === right);
   const reach = (right: boolean) => extent(all.flatMap((u, i) => (u.right === right && !alone[i].empty ? (alone[i].domain?.y ?? []) : [])));
-  // The right axis has no say where there is nothing on the left.
-  const rights = side(false).length ? side(true) : [];
-  const measured = reach(false) ?? reach(true)!;
-  const noted = extent([...measured, ...annotatedValues(props.annotations)])!;
-  const leftDomain = props.yDomain ?? (noted[0] < measured[0] || noted[1] > measured[1] ? niceDomain(noted) : measured);
+  // With nothing on the left, the right one's layers take its place. In a panel the axes are the same in all.
+  const alongside = side(false).length > 0 || ctx.share?.right !== undefined;
+  const rights = alongside ? side(true) : [];
+  const lefts = alongside ? side(false) : drawn;
+  const log = lefts.some((u) => u.log);
+  const measured = ctx.share?.y ?? reach(false) ?? reach(true)!;
+  const noted = extent([...measured, ...annotatedValues(props.annotations).filter((v) => !log || v > 0)])!;
+  const roomy = noted[0] < measured[0] || noted[1] > measured[1] ? (log ? niceLogDomain : niceDomain)(noted) : measured;
+  const domainY = valueDomain({ domain: props.yDomain ?? roomy, data: roomy, log });
   const writer = (list: Used[]) => (list.length && list.every(isPercent) ? percent : list.find((u) => u.write && !isPercent(u))?.write);
-  for (const list of [side(false), rights]) {
+  for (const list of [lefts, rights]) {
     if (list.some(isPercent) && !list.every(isPercent)) warnings.push(`${list.filter(isPercent).map((u) => `"${u.name}"`).join(', ')} is a share of 100% and is on the same axis as plain values. Put it on the other axis.`);
   }
-
-  // Room above for values written over bars, and for the right title when there is no left one to make it.
-  const aloft = (all.some((u) => u.layer.values) ? ctx.metrics.fontSize + 8 : 8) + (props.rightLabel && rights.length && !props.yLabel ? ctx.metrics.fontSize + 10 : 0);
-  const value = (room: number) =>
-    valueFrame(ctx, { y: { data: leftDomain, domain: leftDomain, format: writer(side(false)) ?? props.formatValue }, right: room, top: aloft, xLabel: props.xLabel, yLabel: props.yLabel });
-  let frame = value(8);
-  let rightDomain: [number, number] | null = null;
-  const rightLabels: Label[] = [];
-  const rightMarks: Mark[] = [];
-  if (rights.length) {
-    const data = props.rightDomain ?? reach(true)!;
-    const found = props.rightDomain || frame.values.length < 2 ? null : alignTicks(frame.values, frame.domain, data);
-    rightDomain = found?.domain ?? data;
-    // A fixed range has round numbers of its own, which rarely fall on the grid lines.
-    const values = found?.values ?? ticks(data, Math.max(2, frame.values.length));
-    const write = writer(rights) ?? axisFormat(values);
-    frame = value(Math.ceil(maxOf(values.map((v) => ctx.metrics.measure(write(v))))) + 12);
-    const { plot } = frame;
-    const y = linear(rightDomain, [plot.bottom, plot.top]);
-    for (const v of values) {
-      if (!found) rightMarks.push(axisLine([plot.right, y(v), plot.right + 4, y(v)]));
-      rightLabels.push({ x: plot.right + 6, y: y(v), text: write(v), anchor: 'start', baseline: 'middle', kind: 'tick' });
-    }
-    rightMarks.push(axisLine([plot.right, plot.top, plot.right, plot.bottom]));
-    // Bars and areas are read from zero, so two sets of them need one zero. A line is read by its shape.
-    const solid = (u: Used) => u.kind === 'BarChart' || u.kind === 'AreaChart';
-    if (Math.abs(y(0) - frame.y(0)) > 1 && rights.some(solid) && side(false).some(solid)) {
-      warnings.push('Zero is at a different height on the two axes, so the bars or areas on them start from different places. Set `yDomain` and `rightDomain`, or use two charts with the same `link`.');
-    }
-  }
-  const { plot } = frame;
+  const second = ctx.share?.right ?? (rights.length ? reach(true)! : null);
+  const rightLog = rights.some((u) => u.log);
+  const plan: AxisPlan = {
+    left: { domain: domainY, log, write: writer(lefts) ?? props.formatValue },
+    right: second && { data: valueDomain({ domain: props.rightDomain ?? second, data: second, log: rightLog }), log: rightLog, write: writer(rights.length ? rights : all.filter((u) => u.right)), fixed: props.rightDomain !== undefined },
+    values: all.some((u) => Boolean(u.layer.values)),
+  };
 
   const positions = unique(xs.map(x.at).filter((p): p is number => p !== null)).sort((a, b) => a - b);
   let domain: [number, number] = x.kind === 'category' ? [0, x.names.length - 1] : [positions[0], positions[positions.length - 1]];
@@ -251,26 +370,44 @@ function buildLayers(props: LayerChartProps, ctx: BuildContext): Scene {
     });
     if (ends.length) domain = extent([...domain, ...ends])!;
     else if (x.kind === 'number' && drawn.some((u) => u.kind === 'ScatterChart')) domain = niceDomain(domain);
-    domain = ctx.range ?? domain;
+    domain = range ?? ctx.share?.x ?? domain;
   }
-  const axis = xScale(x, positions, plot, ctx, domain);
+  const bare = { ...ctx, range: undefined, share: undefined };
+  const down = (plot: Plot): Label[] => {
+    if (x.kind !== 'category') return xScale(x, positions, plot, bare, domain).labels;
+    const step = plot.width / Math.max(1, x.names.length);
+    const every = Math.max(1, Math.ceil((ctx.metrics.fontSize + 5) / step));
+    return x.names.flatMap((_, i) => (i % every ? [] : [{ x: plot.left + step * (i + 0.5), y: 0, text: x.format(i) }]));
+  };
+  const stage = turned ? sideways(props, ctx, plan, down) : upright(props, ctx, plan);
+  const { plot, page } = stage;
+  if (stage.right && !log && !rightLog && rights.some(isSolid) && lefts.some(isSolid)) {
+    const zero = ([lo, hi]: [number, number]) => (0 - lo) / (hi - lo);
+    if (Math.abs(zero(stage.right) - zero(stage.domain)) > 0.005) {
+      warnings.push('Zero is at a different height on the two axes, so the bars or areas on them start from different places. Set `yDomain` and `rightDomain`, or use two charts with the same `link`.');
+    }
+  }
+  const axis = xScale(x, positions, plot, bare, domain);
   const notes = annotate(props.annotations, {
-    plot,
+    plot: page,
     ctx,
+    sideways: turned,
     x: (v) => {
       const at = x.at(v);
       return at === null ? null : [axis.scale(at), axis.scale(at)];
     },
-    y: frame.y,
+    y: stage.y,
   });
 
-  const cut = ctx.range !== undefined || props.yDomain !== undefined || props.rightDomain !== undefined;
+  const cut = range !== undefined || props.yDomain !== undefined || props.rightDomain !== undefined;
   let next = 0;
-  const scenes = drawn.map((used) => {
-    const scene = trim(build(used, { frame: { plot, x: domain, y: rights.includes(used) ? rightDomain! : frame.domain } }), plot, cut);
+  const scenes = all.flatMap((used) => {
+    const on = rights.includes(used) ? stage.right! : stage.domain;
+    const scene = drawn.includes(used) ? trim(build(used, { plot, x: domain, y: on, turned }), plot, cut) : null;
     const offset = used.layer.color ?? next;
-    next = Math.max(next, offset + colours(scene));
-    return { used, scene, offset };
+    // A layer with nothing in this panel still keeps its colours.
+    next = Math.max(next, offset + (scene ? colours(scene) : panel && used.kind !== 'Candlestick' ? (used.series?.length ?? 1) : 0));
+    return scene ? [{ used, scene, offset }] : [];
   });
   // A series name on its own is enough, unless two layers have one called the same.
   const names = scenes.map(({ scene }) => (scene.legend ?? []).map((l) => l.label));
@@ -285,9 +422,9 @@ function buildLayers(props: LayerChartProps, ctx: BuildContext): Scene {
     return { used, scene, offset, byAt, title: (series) => (series === 'Value' ? used.name : taken.has(series) ? `${used.name}, ${series}` : series) };
   });
 
-  const marks: Mark[] = [...frame.marks, ...rightMarks, ...axis.marks, ...notes.under];
-  const labels: Label[] = [...frame.labels, ...rightLabels, ...axis.labels];
-  if (props.rightLabel && rights.length) {
+  const marks: Mark[] = [...stage.marks, ...(turned ? [] : axis.marks), ...notes.under];
+  const labels: Label[] = [...stage.labels, ...(turned ? [] : axis.labels)];
+  if (props.rightLabel && stage.right) {
     const half = ctx.width / 2 - 6;
     for (const l of labels) if (l.kind === 'axis' && l.y === 0) l.maxWidth = half;
     labels.push({ x: ctx.width, y: 0, text: props.rightLabel, anchor: 'end', baseline: 'top', kind: 'axis', maxWidth: half });
@@ -295,10 +432,11 @@ function buildLayers(props: LayerChartProps, ctx: BuildContext): Scene {
   const legend: LegendItem[] = [];
   parts.forEach(({ used, scene, offset, title: call }, i) => {
     for (const m of scene.marks) {
-      marks.push({ ...m, fill: shift(m.fill, offset), stroke: shift(m.stroke, offset), series: m.series === undefined ? undefined : m.series + offset, key: m.key === undefined ? undefined : `${i}:${m.key}` } as Mark);
+      const own = { ...m, fill: shift(m.fill, offset), stroke: shift(m.stroke, offset), series: m.series === undefined ? undefined : m.series + offset, key: m.key === undefined ? undefined : `${i}:${m.key}` } as Mark;
+      marks.push(turned ? turnMark(own, page) : own);
     }
-    labels.push(...scene.labels);
-    const where = rights.includes(used) ? ' (right axis)' : '';
+    labels.push(...(turned ? scene.labels.map((l) => turnLabel(l, page)) : scene.labels));
+    const where = rights.includes(used) ? (turned ? ' (top axis)' : ' (right axis)') : '';
     if (scene.legend) legend.push(...scene.legend.map((l) => ({ ...l, label: call(l.label) + where, color: shift(l.color, offset)! })));
     else legend.push({ label: used.name + where, color: used.kind === 'Candlestick' ? 'ink' : seriesColor(offset), symbol: SYMBOL[used.kind], pattern: used.kind === 'BarChart' ? 'auto' : 'none' });
   });
@@ -306,7 +444,11 @@ function buildLayers(props: LayerChartProps, ctx: BuildContext): Scene {
   labels.push(...notes.labels);
 
   const ats = unique(parts.flatMap((p) => [...p.byAt.keys()])).sort((a, b) => a - b);
-  const hits = ats.map((at) => new LayersHit(Math.max(plot.left, Math.min(plot.right, axis.scale(at))), parts.reduce((y, p) => p.byAt.get(at)?.[0].y ?? y, plot.top), at, parts, x.format));
+  const hits = ats.map((at) => {
+    const along = Math.max(plot.left, Math.min(plot.right, axis.scale(at)));
+    const across = parts.reduce((y, p) => p.byAt.get(at)?.[0].y ?? y, plot.top);
+    return turned ? new LayersHit(page.right - across, along, at, parts, x.format) : new LayersHit(along, across, at, parts, x.format);
+  });
   const columns = parts.map(({ used, scene, title: call }) => (used.kind === 'Candlestick' ? ['Open', 'High', 'Low', 'Close'] : (scene.legend?.map((l) => call(l.label)) ?? [used.name])));
   const bars = drawn.filter((u) => u.kind === 'BarChart');
   if (bars.length > 1) warnings.push(`The bars of ${bars.map((b) => `"${b.name}"`).join(' and ')} stand on the same spot and cover each other. Use one BarChart layer with \`series\`.`);
@@ -322,13 +464,49 @@ function buildLayers(props: LayerChartProps, ctx: BuildContext): Scene {
         return columns[i].map((c) => found.filter((f) => f.column === c).map((f) => f.value).join('; ') || '—');
       }),
     ]),
-    summary: `${props.label}. ${parts.map(({ used: u, scene }) => `${scene.legend?.map((l) => l.label).join(' and ') ?? u.name} as ${WORD[u.kind]}${rights.includes(u) ? ' on the right axis' : ''}`).join(', ')}, at ${ats.length} x value${ats.length === 1 ? '' : 's'}.${notes.summary}`,
-    crosshair: 'x',
-    domain: { x: axis.domain, y: frame.domain },
+    summary: `${props.label}. ${parts.map(({ used: u, scene }) => `${scene.legend?.map((l) => l.label).join(' and ') ?? u.name} as ${WORD[u.kind]}${rights.includes(u) ? (turned ? ' on the top axis' : ' on the right axis') : ''}`).join(', ')}, at ${ats.length} x value${ats.length === 1 ? '' : 's'}.${notes.summary}`,
+    crosshair: turned ? 'y' : 'x',
+    domain: { x: x.kind === 'category' ? undefined : axis.domain, y: stage.domain, right: stage.right ?? undefined },
     xs: x,
-    xAxis: axis.axis,
+    xAxis: turned ? undefined : axis.axis,
     warnings: unique([...warnings, ...parts.flatMap((p) => (p.scene.warnings ?? []).map((w) => `"${p.used.name}": ${w}`)), ...notes.warnings]),
   };
 }
 
-export const layerDef: ChartDef<LayerChartProps> = { name: 'LayerChart', build: buildLayers, defaultHeight: 260 };
+const rowsOf = (props: LayerChartProps, layer: any): any[] => (Array.isArray(layer?.data) ? layer.data : (props.data ?? []));
+
+/** Splits every layer. One whose rows don't have the key, such as an average of all, is drawn in each panel. */
+const split: Split<LayerChartProps> = {
+  names: (props) => {
+    const by = accessor<any>(props.facet, 'facet');
+    const keys = (props.layers ?? []).flatMap((l) => {
+      const found = rowsOf(props, l).map(by);
+      return found.some((k) => k !== undefined) ? found.map(String) : [];
+    });
+    return unique(keys);
+  },
+  xs: (props) => prepare(props, []).flatMap((u) => u.data.map(u.getX)),
+  pick: (props, name) => {
+    const by = accessor<any>(props.facet, 'facet');
+    const layers = props.layers.map((l: any) => {
+      const rows = rowsOf(props, l);
+      const has = rows.some((d, i) => by(d, i) !== undefined);
+      const series = l.series === undefined ? undefined : unique(rows.map(accessor<any>(l.series, 'series')).map(String));
+      return { ...l, seriesNames: series, data: has ? rows.filter((d, i) => String(by(d, i)) === name) : rows };
+    });
+    return { ...props, layers };
+  },
+};
+
+export const layerDef: ChartDef<LayerChartProps> = /* @__PURE__ */ faceted(
+  {
+    name: 'LayerChart',
+    build: buildLayers,
+    defaultHeight: (_width, props) => {
+      if (!props.horizontal) return 260;
+      const x = xValues(split.xs(props));
+      return x.kind === 'category' ? Math.max(160, x.names.length * 30 + 60) : 260;
+    },
+  },
+  split,
+);

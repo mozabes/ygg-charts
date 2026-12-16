@@ -34,7 +34,7 @@
    "name": "link",
    "type": "string",
    "optional": true,
-   "doc": "Charts given the same name share a cursor: pointing at an x on one shows the values there on all. For charts with x along the bottom, and CalendarHeatmap."
+   "doc": "Charts given the same name share a cursor: pointing at an x on one shows the values there on all, and those with `zoom` zoom together. For charts with x along the bottom, and CalendarHeatmap."
   },
   {
    "name": "animate",
@@ -2358,6 +2358,24 @@
     "doc": "Fixed [low, high] for y. Default: fitted to the data. What falls outside is cut off."
    },
    {
+    "name": "yScale",
+    "type": "'linear' | 'log'",
+    "optional": true,
+    "doc": "`log` suits values that span several powers of ten. Not for bars and areas, which are read from zero."
+   },
+   {
+    "name": "rightScale",
+    "type": "'linear' | 'log'",
+    "optional": true,
+    "doc": "The same, for the right axis."
+   },
+   {
+    "name": "horizontal",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Lay x down the side. The right axis then runs along the top, and `zoom` does nothing."
+   },
+   {
     "name": "rightDomain",
     "type": "[number, number]",
     "optional": true,
@@ -2404,6 +2422,18 @@
     "type": "Annotation[]",
     "optional": true,
     "doc": "Reference lines `{ y: 45, label }`, shaded ranges `{ x: ['2025-03-01', '2025-03-08'] }` and notes `{ x, y, label }`."
+   },
+   {
+    "name": "facet",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Small multiples: one panel per value, all on the same scales."
+   },
+   {
+    "name": "columns",
+    "type": "number",
+    "optional": true,
+    "doc": "Panels per row. Default: as many as fit."
    }
   ]
  }

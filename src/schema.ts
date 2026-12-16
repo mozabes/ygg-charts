@@ -50,5 +50,5 @@ export const chartProps: Record<string, Record<string, PropType>> = {
   IcicleChart: { data: 'rows', formatValue: 'function' },
   TreeDiagram: { data: 'rows' },
   MapChart: { data: 'rows', shapes: 'shapes', region: 'accessor', value: 'accessor', shapeKey: 'string', shapeName: 'string', projection: ['equal-area','mercator','flat'], names: 'boolean', levels: 'number', formatValue: 'function' },
-  LayerChart: { layers: 'layers', data: 'rows', x: 'accessor', rightLabel: 'string', yDomain: 'pair', rightDomain: 'pair', formatValue: 'function', formatX: 'function', xLabel: 'string', yLabel: 'string', zoom: 'boolean', onRangeChange: 'function', annotations: 'annotations' },
+  LayerChart: { layers: 'layers', data: 'rows', x: 'accessor', rightLabel: 'string', yDomain: 'pair', yScale: ['linear','log'], rightScale: ['linear','log'], horizontal: 'boolean', rightDomain: 'pair', formatValue: 'function', formatX: 'function', xLabel: 'string', yLabel: 'string', zoom: 'boolean', onRangeChange: 'function', annotations: 'annotations', facet: 'accessor', columns: 'number' },
 };

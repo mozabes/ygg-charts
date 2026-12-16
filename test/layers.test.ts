@@ -110,3 +110,79 @@ describe('linked charts', () => {
     expect(checkSpec({ chart: 'BarChart', label: 'L', link: 'a', data: [{ x: 'a', y: 1 }] }).ok).toBe(true);
   });
 });
+
+describe('layers on their side', () => {
+  const on = { data: months, x: 'm', horizontal: true, layers: pair };
+
+  it('run bars from the left, with the line through their middles', () => {
+    const scene = build(on);
+    const upright = build({ ...on, horizontal: false });
+    const all = bars(scene);
+    expect(new Set(all.map((b) => Math.round(b.x))).size).toBe(1);
+    expect(all[0].w / all[1].w).toBeCloseTo(60 / 40, 3);
+    expect(all[0].w / all[1].w).toBeCloseTo(bars(upright)[0].h / bars(upright)[1].h, 3);
+    const [line] = lines(scene);
+    all.forEach((b, i) => expect(line.points[i * 2 + 1]).toBeCloseTo(b.y + b.h / 2, 3));
+    expect(scene.crosshair).toBe('y');
+    expect(scene.hits.map((h) => h.title)).toEqual(['Jan', 'Feb', 'Mar']);
+    expect([scene.table.columns, scene.table.rows]).toEqual([upright.table.columns, upright.table.rows]);
+    expect(scene.legend![1].label).toBe('temp (top axis)');
+  });
+
+  it('read dates from the top down', () => {
+    const data = [3, 4, 5].map((d) => ({ x: `2025-03-0${d}`, y: d }));
+    const { points } = lines(build({ data, horizontal: true, layers: [{ chart: 'LineChart', y: 'y' }] }))[0];
+    expect(points[1]).toBeLessThan(points[3]);
+    expect(points[0]).toBeLessThan(points[2]);
+  });
+});
+
+describe('layers on a log scale', () => {
+  const data = [1, 10, 100].map((y, x) => ({ x, y, flat: 5 }));
+
+  it('put equal steps between powers of ten', () => {
+    const { points } = lines(build({ data, yScale: 'log', layers: [{ chart: 'LineChart', y: 'y' }, { chart: 'ScatterChart', y: 'flat' }] }))[0];
+    expect(points[1] - points[3]).toBeCloseTo(points[3] - points[5], 3);
+  });
+
+  it('can be on the right axis alone', () => {
+    const scene = build({ data, rightScale: 'log', layers: [{ chart: 'BarChart', y: 'flat' }, { chart: 'LineChart', y: 'y', axis: 'right' }] });
+    const { points } = lines(scene)[0];
+    expect(points[1] - points[3]).toBeCloseTo(points[3] - points[5], 3);
+    expect(scene.warnings ?? []).toEqual([]);
+  });
+
+  it('stay linear under bars, and say so', () => {
+    const scene = build({ data, yScale: 'log', layers: [{ chart: 'BarChart', y: 'y' }] });
+    expect(scene.warnings!.join()).toMatch(/log scale has no zero/);
+    const [, b, c] = bars(scene);
+    expect(c.h / b.h).toBeCloseTo(10, 1);
+  });
+});
+
+describe('layers in panels', () => {
+  const data = ['North', 'South'].flatMap((place, p) => months.map((d) => ({ ...d, place, rain: d.rain * (p + 1) })));
+
+  it('share both value axes', () => {
+    const scene = build({ data, x: 'm', facet: 'place', layers: pair });
+    expect(scene.panels).toHaveLength(2);
+    const all = bars(scene);
+    expect(all).toHaveLength(6);
+    expect(all[3].h / all[0].h).toBeCloseTo(2, 3);
+    const [a, b] = lines(scene);
+    expect([a.points[1], a.points[5]]).toEqual([b.points[1], b.points[5]]);
+  });
+
+  it('draw a layer without the key in every panel, in one colour', () => {
+    const all = months.map((d) => ({ m: d.m, mean: 70 }));
+    const some = data.filter((d) => d.place === 'South' || d.m === 'Jan');
+    const scene = build({ data: some, x: 'm', facet: 'place', layers: [{ chart: 'BarChart', y: 'rain' }, { chart: 'LineChart', y: 'mean', data: all }] });
+    expect(lines(scene)).toHaveLength(2);
+    expect(new Set(lines(scene).map((l) => l.stroke)).size).toBe(1);
+  });
+
+  it('lie on their side too, and pass the spec check', () => {
+    const report = checkSpec({ chart: 'LayerChart', label: 'L', data, x: 'm', facet: 'place', horizontal: true, layers: pair } as never);
+    expect([report.errors, report.warnings]).toEqual([[], []]);
+  });
+});

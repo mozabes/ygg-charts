@@ -8,7 +8,7 @@ import type { ChartDef, CommonProps, Hit, Scene, View3d } from '../core/types';
 import { createGpuSurface, gpuDevice } from '../gpu/surface';
 import { pointInPolygon } from '../marks/geometry';
 import type { ResolvedMark, Surface } from '../marks/types';
-import { join, tell, type Cursor, type Linked } from './link';
+import { join, stretch, tell, type Cursor, type Linked } from './link';
 import { readTheme, type Theme } from './theme';
 import { tween } from './tween';
 
@@ -243,12 +243,14 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     if (!hit || !scene) return;
     const panel = scene.panels?.find((p) => active >= p.from && active < p.to);
     const title = panel ? `${panel.title}, ${hit.title}` : hit.title;
-    guideX.hidden = !scene.crosshair;
+    guideX.hidden = !scene.crosshair || scene.crosshair === 'y';
     guideX.style.left = `${hit.x}px`;
     // In small multiples the guide stays in its own panel.
     guideX.style.top = panel ? `${panel.box[1]}px` : '';
     guideX.style.bottom = panel ? `${height - panel.box[1] - panel.box[3]}px` : '';
-    guideY.hidden = scene.crosshair !== 'xy';
+    guideY.hidden = !scene.crosshair || scene.crosshair === 'x';
+    guideY.style.left = panel ? `${panel.box[0]}px` : '';
+    guideY.style.right = panel ? `${width - panel.box[0] - panel.box[2]}px` : '';
     guideY.style.top = `${hit.y}px`;
 
     const box = hit.box && !scene.crosshair;
@@ -323,6 +325,9 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
       }
       show(index, false, rows.length === first.rows.length ? undefined : { x: first.x, y: first.y, radius: first.radius, box: first.box, title: first.title, rows: rows.slice(0, 8) });
     },
+    reach(kind, next) {
+      if (zoomable() && scene?.xs?.kind === kind) setRange(next, true, false);
+    },
   };
 
   /** Tell the linked charts where this one's readout is. */
@@ -387,12 +392,15 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     if (!scene) return -1;
     const { hits, crosshair } = scene;
     const index = indexFor(scene);
-    if (crosshair === 'x' && scene.panels) {
+    // Along x, or down the page for a chart on its side.
+    const off = crosshair === 'y' ? (h: Hit) => Math.abs(h.y - y) : (h: Hit) => Math.abs(h.x - x);
+    if ((crosshair === 'x' || crosshair === 'y') && scene.panels) {
       const panel = scene.panels.find(({ box: [px, py, pw, ph] }) => x >= px && x <= px + pw && y >= py && y <= py + ph);
       let best = -1;
-      if (panel) for (let i = panel.from; i < panel.to; i++) if (best < 0 || Math.abs(hits[i].x - x) < Math.abs(hits[best].x - x)) best = i;
+      if (panel) for (let i = panel.from; i < panel.to; i++) if (best < 0 || off(hits[i]) < off(hits[best])) best = i;
       return best;
     }
+    if (crosshair === 'y') return hits.reduce((best, h, i) => (best < 0 || off(h) < off(hits[best]) ? i : best), -1);
     if (crosshair === 'x') {
       if (!hits.length) return -1;
       if (!index.sortedX) {
@@ -453,21 +461,23 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
   };
   /** Say and report the stretch shown, once the wheel or a pinch has come to rest. */
   let settle = 0;
-  const settled = () => {
+  const settled = (own = true) => {
     clearTimeout(settle);
     settle = 0;
     const shown = ends();
-    live.textContent = shown ? `Showing ${shown[0]} to ${shown[1]}` : 'Showing everything';
+    // Only the chart being read speaks.
+    if (own) live.textContent = shown ? `Showing ${shown[0]} to ${shown[1]}` : 'Showing everything';
     (props as P & { onRangeChange?(range: [string | number, string | number] | null): void }).onRangeChange?.(shown);
   };
-  /** Show a stretch of x, or all of it. `moving`: more changes are on their way. */
-  const setRange = (next: [number, number] | null, moving = false) => {
+  /** Show a stretch of x, or all of it. `moving`: more changes are on their way. `own`: the reader did it here, not on a linked chart. */
+  const setRange = (next: [number, number] | null, moving = false, own = true) => {
     range = next;
+    if (own && linkName && scene?.xs) stretch(linkName, linked, scene.xs.kind, next);
     active = -1;
     if (moving) {
       schedule();
       clearTimeout(settle);
-      settle = window.setTimeout(settled, 200);
+      settle = window.setTimeout(() => settled(own), 200);
       return;
     }
     render(false);

@@ -10,6 +10,8 @@ export interface Cursor {
 export interface Linked {
   /** Show the readout at this place, or none. */
   follow(cursor: Cursor | null): void;
+  /** Show this stretch of x, or all of it. */
+  reach(kind: Positions['kind'], range: [number, number] | null): void;
 }
 
 const groups = new Map<string, Set<Linked>>();
@@ -23,6 +25,10 @@ export function join(name: string, member: Linked): () => void {
     group.delete(member);
     if (!group.size && groups.get(name) === group) groups.delete(name);
   };
+}
+
+export function stretch(name: string, from: Linked, kind: Positions['kind'], range: [number, number] | null): void {
+  for (const member of groups.get(name) ?? []) if (member !== from) member.reach(kind, range);
 }
 
 export function tell(name: string, from: Linked, cursor: Cursor | null): void {
