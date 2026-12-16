@@ -1,6 +1,6 @@
 # ygg-charts
 
-Charts drawn with WebGPU, with a Canvas 2D fallback. 46 chart types, no dependencies, and wrappers
+Charts drawn with WebGPU, with a Canvas 2D fallback. 47 chart types, no dependencies, and wrappers
 for React, Vue, Solid and Svelte. Themed with CSS variables and, if you want, your own WGSL.
 
 ```tsx
@@ -42,7 +42,7 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 
 | Family | Charts |
 |---|---|
-| Trends | LineChart, AreaChart, Streamgraph, Sparkline |
+| Trends | LineChart, AreaChart, Streamgraph, Sparkline, LayerChart |
 | Comparison | BarChart, LollipopChart, DumbbellChart, SlopeChart, Waterfall |
 | Distribution | Histogram, DensityPlot, BoxPlot, ViolinPlot, Beeswarm |
 | Relationship | ScatterChart, Hexbin, ContourPlot, ParallelCoordinates, MatrixHeatmap, RadarChart |
@@ -63,10 +63,12 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 - **Notes:** `annotations` for reference lines, shaded ranges and labelled points.
 - **Uncertainty:** `low` and `high` shade a range on LineChart and draw error bars on BarChart and ScatterChart.
 - **Lines over bars:** `lines={['budget']}` on BarChart, on the same axis.
+- **Layers:** `LayerChart` draws bars, lines, areas, points and candles on one x axis, with a right axis for a second unit.
+- **Linked charts:** charts with the same `link` share a cursor, across frameworks and chart types.
 - **100% stacks:** `mode="percent"` on BarChart, `stack="percent"` on AreaChart.
 - **Log scales:** `yScale="log"` on LineChart, ScatterChart (also `xScale`), BoxPlot and Candlestick.
 - **Small multiples:** `facet="region"` on LineChart, AreaChart, Streamgraph, BarChart, ScatterChart and Histogram.
-- **Zoom:** `zoom` on LineChart, AreaChart, Streamgraph, ScatterChart and Candlestick, by drag or keyboard; `onRangeChange` reports the stretch.
+- **Zoom:** `zoom` on LineChart, AreaChart, Streamgraph, ScatterChart and Candlestick, by wheel, pinch, drag or keyboard; `onRangeChange` reports the stretch.
 - **SVG:** `renderSvg(def, props)` draws any chart to a string, with no browser.
 
 ## Theming

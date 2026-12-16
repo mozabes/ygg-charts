@@ -37,3 +37,5 @@ export { bumpDef, intervalDef } from './charts/rank';
 export type { BumpProps, IntervalProps } from './charts/rank';
 export { mapDef } from './charts/map';
 export type { GeoShapes, MapProps } from './charts/map';
+export { layerDef } from './charts/layers';
+export type { Layer, LayerChartProps, LayerKind } from './charts/layers';

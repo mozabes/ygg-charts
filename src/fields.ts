@@ -3,7 +3,7 @@ import { accessor, looksLikeTime, num, parseTime } from './core/math';
 import type { ChartName } from './registry';
 
 /** What a prop accepts: a list is the allowed values. */
-export type PropType = 'string' | 'number' | 'number?' | 'boolean' | 'value' | 'numbers' | 'strings' | 'pair' | 'format' | 'annotations' | 'accessor' | 'function' | 'rows' | 'shapes' | (string | number)[];
+export type PropType = 'string' | 'number' | 'number?' | 'boolean' | 'value' | 'numbers' | 'strings' | 'pair' | 'format' | 'annotations' | 'accessor' | 'function' | 'rows' | 'shapes' | 'layers' | (string | number)[];
 
 type Kind = 'number' | 'x' | 'day' | 'text';
 
@@ -60,6 +60,8 @@ const REQUIRED: Record<ChartName, Field[]> = {
   CumulativePlot: value,
   IcicleChart: [],
   TreeDiagram: [],
+  // Each layer is checked as the chart it is.
+  LayerChart: [],
   MapChart: [['region', 'id', 'text'], ['value', 'value', 'number']],
   PointCloud: [['x', 'x', 'number'], ['y', 'y', 'number'], ['z', 'z', 'number']],
 };
@@ -140,7 +142,7 @@ function checkTree(nodes: unknown, path: string, report: Report, sized: boolean)
 /** Reports rows the chart would misread or drop. */
 export function checkRows(chart: ChartName, props: Record<string, unknown>, types: Record<string, PropType>, report: Report) {
   const rows = props.data;
-  if (!('data' in types)) return;
+  if (!('data' in types) || (chart === 'LayerChart' && rows === undefined)) return;
   if (!Array.isArray(rows)) {
     report.errors.push(`\`data\` must be a list${rows === undefined ? ', and is missing' : `, not ${show(rows)}`}.`);
     return;

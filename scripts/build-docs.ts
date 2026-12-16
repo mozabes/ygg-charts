@@ -78,7 +78,8 @@ One line per chart, for whoever (or whichever agent) is building with it. \`ygg-
 - \`xLabel\` and \`yLabel\` title the axes. \`format\` (\`"USD"\`, \`"percent"\`, \`{ suffix: " km" }\`) writes the numbers.
 - \`annotations\` adds reference lines, shaded ranges and notes; \`facet\` draws one panel per group; \`zoom\` lets a reader pick a stretch of x.
 - \`MapChart\` needs GeoJSON for its regions; the library ships none.
-- Not here: word clouds, and a second y axis.
+- \`LayerChart\` draws bars, lines, areas, points and candles on top of each other, with a right axis if needed. Charts with the same \`link\` share a cursor.
+- Not here: word clouds.
 - Width follows the container; set \`height\` in pixels to override the default.
 - Theme with \`--yggc-*\` CSS variables; \`@mozabes/ygg-charts/themes/paper.css\` is a ready theme.
 

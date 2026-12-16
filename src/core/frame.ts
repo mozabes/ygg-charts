@@ -73,6 +73,11 @@ export interface XYOptions extends AxisTitles {
 
 /** Left value axis with horizontal grid lines. */
 export function valueFrame(ctx: BuildContext, options: XYOptions) {
+  if (ctx.frame) {
+    const { plot, y: domain } = ctx.frame;
+    const y = linear(domain, [plot.bottom, plot.top]);
+    return { plot, y, domain, marks: [] as Mark[], labels: [] as Label[], values: [] as number[], zeroY: y(Math.max(domain[0], Math.min(domain[1], 0))) };
+  }
   const { log } = options.y;
   const domain = valueDomain({ ...options.y, domain: options.y.domain ?? ctx.share?.y });
   const room = titleRoom(ctx, options);
@@ -91,7 +96,7 @@ export function valueFrame(ctx: BuildContext, options: XYOptions) {
   const zeroY = log ? plot.bottom : y(Math.max(domain[0], Math.min(domain[1], 0)));
   marks.push(axisLine([plot.left, zeroY, plot.right, zeroY]));
   labels.push(...titleLabels(ctx, plot, options));
-  return { plot, y, domain, marks, labels, zeroY };
+  return { plot, y, domain, marks, labels, values, zeroY };
 }
 
 /**

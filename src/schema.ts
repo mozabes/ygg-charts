@@ -1,7 +1,7 @@
 /** Written by `yarn docs` from the prop types. Don't edit. */
 import type { PropType } from './fields';
 
-export const commonProps: Record<string, PropType> = { label: 'string', height: 'number', renderer: ['auto','webgpu','canvas'], table: ['hidden','details','visible'], legend: 'boolean', animate: 'boolean', format: 'format', emptyText: 'string', shader: 'string', effect: 'string', shaderAnimated: 'boolean', onShaderError: 'function', onSelect: 'function' };
+export const commonProps: Record<string, PropType> = { label: 'string', height: 'number', renderer: ['auto','webgpu','canvas'], table: ['hidden','details','visible'], legend: 'boolean', link: 'string', animate: 'boolean', format: 'format', emptyText: 'string', shader: 'string', effect: 'string', shaderAnimated: 'boolean', onShaderError: 'function', onSelect: 'function' };
 
 export const chartProps: Record<string, Record<string, PropType>> = {
   LineChart: { low: 'accessor', high: 'accessor', yScale: ['linear','log'], target: 'number', targetLabel: 'string', step: 'boolean', points: 'boolean', endLabels: 'boolean', data: 'rows', x: 'accessor', y: 'accessor', series: 'accessor', yDomain: 'pair', maxGap: 'number', formatValue: 'function', formatX: 'function', xLabel: 'string', yLabel: 'string', zoom: 'boolean', onRangeChange: 'function', annotations: 'annotations', facet: 'accessor', columns: 'number' },
@@ -50,4 +50,5 @@ export const chartProps: Record<string, Record<string, PropType>> = {
   IcicleChart: { data: 'rows', formatValue: 'function' },
   TreeDiagram: { data: 'rows' },
   MapChart: { data: 'rows', shapes: 'shapes', region: 'accessor', value: 'accessor', shapeKey: 'string', shapeName: 'string', projection: ['equal-area','mercator','flat'], names: 'boolean', levels: 'number', formatValue: 'function' },
+  LayerChart: { layers: 'layers', data: 'rows', x: 'accessor', rightLabel: 'string', yDomain: 'pair', rightDomain: 'pair', formatValue: 'function', formatX: 'function', xLabel: 'string', yLabel: 'string', zoom: 'boolean', onRangeChange: 'function', annotations: 'annotations' },
 };

@@ -11,6 +11,7 @@ import { surfaceDef, cloudDef } from '../charts/space';
 import { funnelDef, marimekkoDef, waffleDef, divergingDef } from '../charts/parts';
 import { bumpDef, intervalDef } from '../charts/rank';
 import { mapDef } from '../charts/map';
+import { layerDef } from '../charts/layers';
 import { createChart } from './createChart';
 
 export { createChart, type HostProps } from './createChart';
@@ -107,3 +108,5 @@ export const IcicleChart = /* @__PURE__ */ createChart(icicleDef);
 export const TreeDiagram = /* @__PURE__ */ createChart(treeDef);
 /** Regions shaded by value, from your own GeoJSON. */
 export const MapChart = /* @__PURE__ */ createChart(mapDef);
+
+export const LayerChart = /* @__PURE__ */ createChart(layerDef);

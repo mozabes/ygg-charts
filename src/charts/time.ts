@@ -93,7 +93,7 @@ function buildCalendar(props: CalendarHeatmapProps, ctx: BuildContext): Scene {
     if (value !== undefined) thresholds.forEach((t, i) => { if (value >= t) level = i + 1; });
     const t = thresholds.length ? level / thresholds.length : 0;
     marks.push({ type: 'rect', x, y, w: cell - gap, h: cell - gap, radius: Math.min(ctx.metrics.radius, (cell - gap) / 4), fill: level ? `ramp:${0.15 + t * 0.85}` : 'grid', value: t, key: date });
-    hits.push({ x: x + cell / 2, y: y + cell / 2, box: [x, y, cell - gap, cell - gap], title: `${WEEKDAYS[weekday(day)]} ${formatDate(date, true)}`, rows: [{ label: 'Value', value: value === undefined ? 'none' : format(value) }], datum: { date, value: value ?? null } });
+    hits.push({ at: day, x: x + cell / 2, y: y + cell / 2, box: [x, y, cell - gap, cell - gap], title: `${WEEKDAYS[weekday(day)]} ${formatDate(date, true)}`, rows: [{ label: 'Value', value: value === undefined ? 'none' : format(value) }], datum: { date, value: value ?? null } });
     if (value !== undefined) rows.push([date, format(value)]);
     if (date.endsWith('-01') || day === span.start) {
       const text = MONTHS[+date.slice(5, 7) - 1];
@@ -113,6 +113,7 @@ function buildCalendar(props: CalendarHeatmapProps, ctx: BuildContext): Scene {
     hits,
     table: { columns: ['Date', 'Value'], rows },
     summary: describe(props.label, shown.length, 'active day', `, ${formatDate(dateString(span.start), true)} to ${formatDate(dateString(span.end), true)}, total ${format(total)}`),
+    xs: { kind: 'date', times: false, raw: dateString },
     stepX: 7,
     stepY: 1,
   };
@@ -277,7 +278,7 @@ export interface CandlestickProps<T = any> extends CommonProps, AxisLabelProps, 
 function buildCandlestick(props: CandlestickProps, ctx: BuildContext): Scene {
   const getX = accessor(props.x, 'date');
   const data = props.data ?? [];
-  const x = xValues(data.map(getX));
+  const x = xValues(ctx.share?.xs ?? data.map(getX));
   const rows = data
     .flatMap((d: any, i) => {
       const at = x.at(getX(d, i));
@@ -318,7 +319,7 @@ function buildCandlestick(props: CandlestickProps, ctx: BuildContext): Scene {
     marks.push({ type: 'line', points: [cx, frame.y(r.h), cx, frame.y(r.l)], width: 1, stroke: color, key: `${r.at}w` });
     // Rising candles are hollow, so direction never rests on colour alone.
     marks.push({ type: 'rect', x: cx - w / 2, y: top, w, h: Math.max(1, frame.y(Math.min(r.o, r.c)) - top), fill: up ? 'surface' : color, stroke: color, strokeWidth: 1.25, key: `${r.at}` });
-    return { x: cx, y: top, title: x.format(r.at), rows: [{ label: 'Open', value: format(r.o) }, { label: 'High', value: format(r.h) }, { label: 'Low', value: format(r.l) }, { label: 'Close', value: format(r.c), color }], datum: r.datum };
+    return { x: cx, y: top, at: r.at, title: x.format(r.at), rows: [{ label: 'Open', value: format(r.o) }, { label: 'High', value: format(r.h) }, { label: 'Low', value: format(r.l) }, { label: 'Close', value: format(r.c), color }], datum: r.datum };
   });
   marks.push(...notes.over);
   return trim(
@@ -329,6 +330,8 @@ function buildCandlestick(props: CandlestickProps, ctx: BuildContext): Scene {
       table: { columns: ['Date', 'Open', 'High', 'Low', 'Close'], rows: rows.map((r) => [x.format(r.at), format(r.o), format(r.h), format(r.l), format(r.c)]) },
       summary: describe(props.label, rows.length, 'period', `, between ${format(found[0])} and ${format(found[1])}`) + notes.summary,
       crosshair: 'x',
+      domain: { x: axis.domain, y: frame.domain },
+      xs: x,
       xAxis: axis.axis,
       warnings: [...(props.yScale === 'log' && !log ? ['Prices of zero or less can\'t be shown on a log scale, so this one is linear.'] : []), ...notes.warnings],
     },

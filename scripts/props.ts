@@ -90,6 +90,7 @@ const NAMED: Record<string, PropType> = {
   'Annotation[]': 'annotations',
   'Accessor<T>': 'accessor',
   GeoShapes: 'shapes',
+  'Layer[]': 'layers',
 };
 
 /** The part of a prop's type that a JSON value can be checked against. */

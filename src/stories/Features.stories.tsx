@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { createElement } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { byId } from '../catalog/samples';
-import { features } from '../catalog/features';
+import { features, linkedCharts } from '../catalog/features';
 import { gpuDevice, surfaceCount } from '../gpu/surface';
 import { mountChart, lineDef } from '../index';
 import { chartFor, drawn } from './helpers';
@@ -30,6 +30,7 @@ export const Times: Story = story('times');
 export const Forecast: Story = story('forecast');
 export const Budget: Story = story('budget');
 export const Shares: Story = story('shares');
+export const Layers: Story = story('layers');
 export const Log: Story = story('log');
 
 export const Panels: Story = {
@@ -73,11 +74,67 @@ export const Zoom: Story = {
     expect(picked.mock.calls.at(-1)![0]).toBeNull();
     expect(ticks()).toBe(before);
 
+    // The wheel zooms the chart, and a pinch must never reach the browser, which would zoom the page.
+    const wheel = (init: WheelEventInit) => {
+      const event = new WheelEvent('wheel', { clientX: left + width / 2, clientY: top + 60, bubbles: true, cancelable: true, ...init });
+      plot.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(wheel({ deltaY: 100 })).toBe(false); // nothing to zoom out of: the page scrolls
+    expect(wheel({ deltaY: 100, ctrlKey: true })).toBe(true);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(wheel({ deltaY: -200 })).toBe(true);
+    await waitFor(() => expect(reset.hidden).toBe(false));
+    await waitFor(() => expect(picked.mock.calls.at(-1)![0]).not.toBeNull());
+    await userEvent.click(reset);
+
     plot.focus();
     await userEvent.keyboard('+');
     expect(reset.hidden).toBe(false);
     await userEvent.keyboard('-');
     expect(reset.hidden).toBe(true);
+  },
+};
+
+export const Linked: Story = {
+  render: (_args, context) => (
+    <div style={{ display: 'grid', gap: 32 }}>
+      {linkedCharts.map(({ chart, ...props }) => createElement(chartFor(samples.find((s) => s.name === chart)!), { key: chart, ...props, animate: false, renderer: context.globals['renderer'] } as never))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await drawn(canvasElement);
+    const [line, bars] = [...canvasElement.querySelectorAll<HTMLElement>('.yggc')];
+    const plot = (root: HTMLElement) => root.querySelector<HTMLElement>('.yggc-plot')!;
+    const tip = (root: HTMLElement) => root.querySelector<HTMLElement>('.yggc-tip')!;
+    const title = (root: HTMLElement) => root.querySelector('.yggc-tip-title')?.textContent;
+    const spoken = (root: HTMLElement) => root.querySelector('[aria-live]')!.textContent;
+    const move = (root: HTMLElement, part: number) => {
+      const { left, top, width, height } = plot(root).getBoundingClientRect();
+      plot(root).dispatchEvent(new PointerEvent('pointermove', { clientX: left + width * part, clientY: top + height - 40, bubbles: true }));
+    };
+    const out = (root: HTMLElement) => plot(root).dispatchEvent(new PointerEvent('pointerleave'));
+
+    move(line, 0.5);
+    expect(tip(bars).hidden).toBe(false);
+    expect(title(bars)).toBe(title(line));
+    // Only the chart being read speaks.
+    expect(spoken(bars)).toBe('');
+    out(line);
+    expect(tip(bars).hidden).toBe(true);
+
+    // It works both ways, and by keyboard.
+    plot(bars).focus();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(title(line)).toBe(title(bars));
+    // Taking over with the pointer, then leaving the first chart, must not end the new readout.
+    move(line, 0.7);
+    const now = title(line);
+    plot(bars).blur();
+    expect(tip(line).hidden).toBe(false);
+    expect(title(bars)).toBe(now);
+    out(line);
+    expect([tip(line).hidden, tip(bars).hidden]).toEqual([true, true]);
   },
 };
 

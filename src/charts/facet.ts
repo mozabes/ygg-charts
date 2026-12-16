@@ -84,6 +84,7 @@ function buildPanels<P extends Faceted>(build: ChartDef<P>['build'], props: P, c
     panels,
     legend: filled.legend,
     crosshair: filled.crosshair,
+    xs: filled.xs,
     stepX: filled.stepX,
     stepY: filled.stepY,
     table: lazyTable([typeof facet === 'string' ? facet : 'Panel', ...filled.table.columns], tables.reduce((n, t) => n + t.count, 0), (k) => {

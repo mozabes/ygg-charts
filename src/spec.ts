@@ -7,6 +7,7 @@ import { numberFormat, type NumberFormat } from './core/math';
 import { textWidth } from './core/palette';
 import type { ChartDef, CommonProps, Scene } from './core/types';
 import { checkRows, type PropType } from './fields';
+import { LAYER_KINDS } from './charts/layers';
 import { mountChart, type ChartHandle } from './host/mount';
 import { charts, type ChartName } from './registry';
 import { chartProps, commonProps } from './schema';
@@ -87,6 +88,8 @@ function mismatch(type: PropType, v: unknown): string | null {
       }
     case 'shapes':
       return Array.isArray((v as { features?: unknown })?.features) ? null : 'a GeoJSON FeatureCollection of Polygon or MultiPolygon features';
+    case 'layers':
+      return Array.isArray(v) && v.length && v.every((l) => l && typeof l === 'object' && LAYER_KINDS.includes(l.chart)) ? null : `a list such as [{ "chart": "BarChart", "y": "rain" }, { "chart": "LineChart", "y": "temperature", "axis": "right" }]. A layer can be ${LAYER_KINDS.join(', ')}`;
     default:
       return null;
   }
@@ -103,8 +106,8 @@ function distance(a: string, b: string): number {
   return row[b.length];
 }
 
-function checkProps(chart: ChartName, props: Record<string, unknown>, report: SpecReport): Record<string, PropType> {
-  const types = { ...commonProps, ...chartProps[chart] };
+/** Unknown names and values of the wrong kind. */
+function checkTypes(chart: ChartName, props: Record<string, unknown>, types: Record<string, PropType>, report: Pick<SpecReport, 'errors' | 'warnings'>) {
   for (const [name, v] of Object.entries(props)) {
     if (v === undefined) continue;
     if (!Object.hasOwn(types, name)) {
@@ -115,11 +118,37 @@ function checkProps(chart: ChartName, props: Record<string, unknown>, report: Sp
     const wanted = mismatch(types[name], v);
     if (wanted && name !== 'data') report.errors.push(`\`${name}\` must be ${wanted}. It is ${JSON.stringify(v)?.slice(0, 60)}.`);
   }
+}
+
+/** What only a layer takes. */
+const LAYER_PROPS: Record<string, PropType> = { chart: 'string', axis: ['left', 'right'], color: 'number' };
+
+/** Each layer, checked as the chart it is, with the rows and x it takes from the whole. */
+function checkLayers({ layers, data, x }: Record<string, unknown>, report: SpecReport) {
+  if (mismatch('layers', layers)) return;
+  for (const [i, layer] of (layers as Record<string, unknown>[]).entries()) {
+    const chart = layer.chart as ChartName;
+    const found = { errors: [] as string[], warnings: [] as string[] };
+    const types = { ...commonProps, ...chartProps[chart], ...LAYER_PROPS };
+    checkTypes(chart, layer, types, found);
+    const { label: _label, axis: _axis, color: _color, chart: _chart, ...own } = layer;
+    checkRows(chart, { data, ...(x === undefined ? {} : { x }), ...own }, types, found);
+    for (const kind of ['errors', 'warnings'] as const) report[kind].push(...found[kind].map((text) => `layers[${i}]: ${text}`));
+  }
+}
+
+function checkProps(chart: ChartName, props: Record<string, unknown>, report: SpecReport): Record<string, PropType> {
+  const types = { ...commonProps, ...chartProps[chart] };
+  checkTypes(chart, props, types, report);
   if (!props.label) report.errors.push('`label` is required: it is the chart’s accessible name.');
   if (chart === 'ParallelCoordinates' && props.dimensions === undefined) report.errors.push('`dimensions` is required: the keys to draw, one axis each.');
   if (chart === 'Gauge' && props.value === undefined) report.errors.push('`value` is required.');
   if (chart === 'DivergingBar' && props.left === undefined) report.errors.push('`left` is required: the series that go to the left of the middle.');
   if (chart === 'MapChart' && props.shapes === undefined) report.errors.push('`shapes` is required: a GeoJSON FeatureCollection of the regions.');
+  if (chart === 'LayerChart') {
+    if (props.layers === undefined) report.errors.push('`layers` is required: the charts to draw on top of each other.');
+    else checkLayers(props, report);
+  }
   if (props.zoom && props.facet !== undefined) report.warnings.push('`zoom` does nothing together with `facet`.');
   return types;
 }
@@ -143,6 +172,7 @@ export function checkSpec(spec: ChartSpec, { width = 640 }: { width?: number } =
       report.summary = scene.summary;
       report.table = { columns: scene.table.columns, rows: scene.table.rows };
       report.warnings.push(...(scene.warnings ?? []));
+      if (given.link !== undefined && !scene.xs && !scene.empty) report.warnings.push(`\`link\` does nothing on ${spec.chart}: it has no x to share.`);
       if ((scene.legend?.length ?? 0) > 8) report.warnings.push(`${scene.legend!.length} colours are needed and there are 8, so some repeat. Group the smallest into "Other", or use \`facet\` where the chart has it.`);
       const unfilled = Array.isArray(props.data) && !props.data.length;
       if ((scene.empty || !scene.marks.length) && (unfilled || !report.errors.length)) report.warnings.push('The chart would be empty. Check that `data` has rows and that the accessor props name keys that exist in them.');

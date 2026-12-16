@@ -14,6 +14,20 @@ export interface Feature {
   spec: ChartSpec;
 }
 
+const tide = range(60).map((i) => ({ date: day(i), tide: Math.round((4 + 1.6 * Math.sin(i / 2.35)) * 10) / 10, catch: Math.round(30 + 14 * Math.sin(i / 2.35 + 0.6) + 8 * Math.sin(i * 3.1)) }));
+const prices = range(45).map((i) => {
+  const open = 50 + 8 * Math.sin(i / 7) + 2 * Math.sin(i * 2.3);
+  const close = 50 + 8 * Math.sin((i + 1) / 7) + 2 * Math.sin((i + 1) * 2.3);
+  const cents = (v: number) => Math.round(v * 100) / 100;
+  return { date: day(i), open: cents(open), close: cents(close), high: cents(Math.max(open, close) + 1), low: cents(Math.min(open, close) - 1.2), average: cents(50 + 8 * Math.sin((i - 2) / 7)) };
+});
+
+/** Charts that share a cursor. */
+export const linkedCharts: ChartSpec[] = [
+  { chart: 'LineChart', label: 'Height of the tide', yLabel: 'Tide (m)', x: 'date', y: 'tide', data: tide, height: 170, link: 'harbour' },
+  { chart: 'BarChart', label: 'Fish landed', yLabel: 'Catch (t)', x: 'date', y: 'catch', data: tide, height: 170, link: 'harbour' },
+];
+
 export const features: Feature[] = [
   {
     id: 'times',
@@ -43,8 +57,14 @@ export const features: Feature[] = [
   {
     id: 'budget',
     title: 'A line over bars',
-    note: '`lines` draws other columns on the same axis. `format` writes the numbers.',
+    note: '`lines` draws other columns on the same axis. `format` writes the numbers. LayerChart combines other charts.',
     spec: { chart: 'BarChart', label: 'Spending against budget', x: 'month', y: 'spent', yLabel: 'Spent', lines: ['budget'], format: { currency: 'USD', compact: true }, data: months.map((month, i) => ({ month, spent: 12000 + i * 2400, budget: 15000 + i * 1500 })) },
+  },
+  {
+    id: 'layers',
+    title: 'Layers',
+    note: '`LayerChart` draws several charts on one x axis, each with its own props. `axis: "right"` measures a layer on a second axis.',
+    spec: { chart: 'LayerChart', label: 'Price of rope, with its average', x: 'date', yLabel: 'Price', format: 'USD', zoom: true, data: prices, layers: [{ chart: 'Candlestick', label: 'Price' }, { chart: 'LineChart', y: 'average', label: 'Average' }] },
   },
   {
     id: 'shares',
@@ -67,7 +87,7 @@ export const features: Feature[] = [
   {
     id: 'zoom',
     title: 'Zoom',
-    note: 'With `zoom`, drag across the plot to look closer, or focus it and press + and −. Double-click or 0 resets.',
+    note: 'With `zoom`, scroll the wheel or pinch to zoom at the pointer, or drag across a stretch. Scroll sideways, or hold Shift, to move along. Double-click resets.',
     spec: { chart: 'LineChart', label: 'Water level over two years', yLabel: 'Metres', zoom: true, data: range(730).map((i) => ({ x: day(i), y: Math.round((6 + 2 * Math.sin(i / 58) + 0.6 * Math.sin(i / 3.5)) * 100) / 100 })) },
   },
 ];

@@ -33,6 +33,8 @@ export interface Hit {
   radius?: number;
   /** Where areas overlap, the one with the larger depth is on top. Without it, the later one is. */
   depth?: number;
+  /** Position along x: a day number, a number or a category's index. Linked charts find each other's place by it. */
+  at?: number;
   datum?: unknown;
 }
 
@@ -89,6 +91,8 @@ export interface Scene {
   domain?: { x?: [number, number]; y?: [number, number] };
   /** Present when a stretch of x can be picked: turns plot pixels into x positions. */
   xAxis?: XAxis;
+  /** What `at` on the hits means. Present on charts that can share a cursor. */
+  xs?: Positions;
   /** Small multiples: each panel's box and its run of `hits`. */
   panels?: Panel[];
 }
@@ -98,6 +102,13 @@ export interface XAxis {
   right: number;
   invert(px: number): number;
   /** A position as the data wrote it: a date, a timestamp or a number. */
+  raw(position: number): string | number;
+}
+
+export interface Positions {
+  kind: 'date' | 'number' | 'category';
+  /** Dates with a time of day. */
+  times: boolean;
   raw(position: number): string | number;
 }
 
@@ -134,6 +145,14 @@ export interface BuildContext extends Size {
   range?: [number, number];
   /** What the panels of small multiples have in common. */
   share?: Share;
+  /** Set when the chart is one layer of several: draw on these axes, and leave drawing them to the layers' chart. */
+  frame?: Frame;
+}
+
+export interface Frame {
+  plot: { left: number; top: number; right: number; bottom: number; width: number; height: number };
+  x: [number, number];
+  y: [number, number];
 }
 
 export interface Share {
@@ -164,6 +183,8 @@ export interface CommonProps {
   /** Where the data table goes: for screen readers only, behind a disclosure, or always shown. */
   table?: 'hidden' | 'details' | 'visible';
   legend?: boolean;
+  /** Charts given the same name share a cursor: pointing at an x on one shows the values there on all. For charts with x along the bottom, and CalendarHeatmap. */
+  link?: string;
   animate?: boolean;
   /** How numbers are written: `"percent"`, `"compact"`, `"integer"`, a currency code such as `"USD"`, or `{ decimals, prefix, suffix, ... }`. */
   format?: NumberFormat;

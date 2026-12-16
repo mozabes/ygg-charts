@@ -35,6 +35,7 @@ const cloud = ['Granite', 'Basalt', 'Chalk'].flatMap((series, s) =>
     return { series, x: round(x, 1), y: round(x * 0.7 + normal(10 - s * 6, 6), 1), z: round(normal(s * 10, 5), 1) };
   }),
 );
+const climate = months.map((month, i) => ({ month, rain: [82, 64, 58, 41, 36, 30, 34, 45, 63, 88, 96, 90][i], temperature: [2, 3, 6, 10, 14, 18, 20, 19, 15, 10, 6, 3][i] }));
 const expeditions = [
   { label: 'Survey', start: '2025-03-04', end: '2025-04-18', kind: 'Field' },
   { label: 'Mapping', start: '2025-03-28', end: '2025-06-02', kind: 'Desk' },
@@ -175,6 +176,17 @@ export const samples: Sample[] = [
   sample('LineChart', 'Trends', core.lineDef, 'Values over dates, times, numbers or categories, with shaded ranges and log scales. Missing days stay as gaps.', { label: 'Minutes walked per day', data: daily, x: 'date', y: 'minutes', target: 45 }, `<LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />`),
   sample('AreaChart', 'Trends', core.areaDef, 'Series overlaid, stacked or stacked to 100%.', { label: 'Harvest by month', data: harvest, x: 'month', y: 'tons', series: 'crop', stack: 'stacked' }, `<AreaChart label="Harvest by month" data={rows} x="month" y="tons" series="crop" stack="stacked" />`),
   sample('Streamgraph', 'Trends', core.streamDef, 'A stack centred on the middle, for shifting mixes.', { label: 'Harvest mix', data: harvest, x: 'month', y: 'tons', series: 'crop' }, `<Streamgraph label="Harvest mix" data={rows} x="month" y="tons" series="crop" />`),
+  sample('LayerChart', 'Trends', core.layerDef, 'Bars, lines, areas, points or candles on one x axis, with a second value axis if two units need it.', { label: 'Rain and temperature by month', data: climate, x: 'month', yLabel: 'Rain (mm)', rightLabel: 'Temperature (°C)', layers: [{ chart: 'BarChart', y: 'rain', label: 'Rain' }, { chart: 'LineChart', y: 'temperature', label: 'Temperature', axis: 'right', points: true }] }, `<LayerChart
+  label="Rain and temperature by month"
+  data={months}
+  x="month"
+  yLabel="Rain (mm)"
+  rightLabel="Temperature (°C)"
+  layers={[
+    { chart: 'BarChart', y: 'rain', label: 'Rain' },
+    { chart: 'LineChart', y: 'temperature', label: 'Temperature', axis: 'right', points: true },
+  ]}
+/>`),
   sample('Sparkline', 'Trends', core.sparklineDef, 'A tiny trend for a tile or table cell.', { label: 'Recent minutes', data: daily.slice(-40).map((d) => d.minutes), variant: 'area' }, `<Sparkline label="Recent minutes" data={[41, 38, 52, null, 47]} variant="area" />`),
   sample('BarChart', 'Comparison', core.barDef, 'Single, grouped, stacked or 100%, upright or sideways, with lines and error bars.', { label: 'Harvest by crop', data: harvest, x: 'month', y: 'tons', series: 'crop', mode: 'stacked' }, `<BarChart label="Harvest by crop" data={rows} x="month" y="tons" series="crop" mode="stacked" />`),
   sample('LollipopChart', 'Comparison', core.lollipopDef, 'A lighter bar chart.', { label: 'Ships built', data: peers.map((p) => ({ x: p.label, y: p.end })), horizontal: true }, `<LollipopChart label="Ships built" data={[{ x: 'Lisbon', y: 78 }]} horizontal />`),

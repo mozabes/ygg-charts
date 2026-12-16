@@ -1,6 +1,6 @@
 import { Card, Code, Container, Heading, Hero, List, Prose, Section, Stack, Text } from '@mozabes/ygg-ui';
 
-import { features } from '../../../src/catalog/features';
+import { features, linkedCharts } from '../../../src/catalog/features';
 import { samples } from '../../../src/catalog/samples';
 import type { ChartSpec } from '../../../src/spec';
 import { components } from '../ChartCard';
@@ -36,6 +36,15 @@ export function Guide() {
           </Section>
           <Section title="What charts share" rule>
             <Stack gap="large" className="feature-list">
+              <Card className="chart-card">
+                <Stack gap="large">
+                  <Stack gap="small">
+                    <Heading level={3} size="large">Linked charts</Heading>
+                    <Text size="small" tone="muted"><Note>Charts with the same `link` share a cursor. Point at one to read both.</Note></Text>
+                  </Stack>
+                  {linkedCharts.map((spec) => <Feature key={spec.chart} spec={spec} />)}
+                </Stack>
+              </Card>
               {features.map(({ id, title, note, spec }) => (
                 <Card key={id} className="chart-card">
                   <Stack gap="small">

@@ -7,4 +7,5 @@ export default meta;
 export const LineChart: StoryObj = chartStory('line-chart');
 export const AreaChart: StoryObj = chartStory('area-chart');
 export const Streamgraph: StoryObj = chartStory('streamgraph');
+export const LayerChart: StoryObj = chartStory('layer-chart');
 export const Sparkline: StoryObj = chartStory('sparkline');

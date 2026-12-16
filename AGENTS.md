@@ -50,6 +50,7 @@ so use `format` for numbers.
 | `yScale` | `"log"` | For values spanning powers of ten |
 | `facet` | `"region"` | One panel per group on shared scales. Better than many colours |
 | `zoom` | `true` | Lets a reader pick a stretch of x |
+| `link` | `"trip"` | Charts with the same name share a cursor. Needs an x along the bottom, or CalendarHeatmap |
 
 `ygg-charts docs <Name>` says which of these a chart takes.
 
@@ -64,4 +65,6 @@ so use `format` for numbers.
 - A `null` value is a gap, not zero. In a stack it breaks the whole stack there; leave the row out to count nothing.
 - Rows that repeat a category are added together, with a warning. Combine them first if you want an average.
 - `MapChart` needs GeoJSON in `shapes`; the library ships no borders. `shapeKey` says which property your ids match.
-- Use one y axis. For two units, draw two charts.
+- To combine charts, use `LayerChart`: each layer is `{ "chart": "BarChart", "y": "rain", "label": "Rain" }` with that chart's own props.
+- For two units, prefer two charts with the same `link`: pointing at one shows the values on both. Use a right axis
+  (`"axis": "right"` on a layer) only when one picture matters, and title both axes: where the lines cross means nothing.

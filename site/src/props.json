@@ -31,6 +31,12 @@
    "doc": "Set false to hide the legend."
   },
   {
+   "name": "link",
+   "type": "string",
+   "optional": true,
+   "doc": "Charts given the same name share a cursor: pointing at an x on one shows the values there on all. For charts with x along the bottom, and CalendarHeatmap."
+  },
+  {
    "name": "animate",
    "type": "boolean",
    "optional": true,
@@ -193,7 +199,7 @@
     "name": "zoom",
     "type": "boolean",
     "optional": true,
-    "doc": "Drag across the plot, or press + and −, to look closer. Double-click, 0 or the button resets it."
+    "doc": "Scroll the wheel or pinch to zoom at the pointer, drag across the plot to pick a stretch, or press + and −. Scroll sideways (or Shift and the wheel) to move along. Double-click, 0 or the button resets it."
    },
    {
     "name": "onRangeChange",
@@ -291,7 +297,7 @@
     "name": "zoom",
     "type": "boolean",
     "optional": true,
-    "doc": "Drag across the plot, or press + and −, to look closer. Double-click, 0 or the button resets it."
+    "doc": "Scroll the wheel or pinch to zoom at the pointer, drag across the plot to pick a stretch, or press + and −. Scroll sideways (or Shift and the wheel) to move along. Double-click, 0 or the button resets it."
    },
    {
     "name": "onRangeChange",
@@ -383,7 +389,7 @@
     "name": "zoom",
     "type": "boolean",
     "optional": true,
-    "doc": "Drag across the plot, or press + and −, to look closer. Double-click, 0 or the button resets it."
+    "doc": "Scroll the wheel or pinch to zoom at the pointer, drag across the plot to pick a stretch, or press + and −. Scroll sideways (or Shift and the wheel) to move along. Double-click, 0 or the button resets it."
    },
    {
     "name": "onRangeChange",
@@ -827,7 +833,7 @@
     "name": "zoom",
     "type": "boolean",
     "optional": true,
-    "doc": "Drag across the plot, or press + and −, to look closer. Double-click, 0 or the button resets it."
+    "doc": "Scroll the wheel or pinch to zoom at the pointer, drag across the plot to pick a stretch, or press + and −. Scroll sideways (or Shift and the wheel) to move along. Double-click, 0 or the button resets it."
    },
    {
     "name": "onRangeChange",
@@ -1509,7 +1515,7 @@
     "name": "zoom",
     "type": "boolean",
     "optional": true,
-    "doc": "Drag across the plot, or press + and −, to look closer. Double-click, 0 or the button resets it."
+    "doc": "Scroll the wheel or pinch to zoom at the pointer, drag across the plot to pick a stretch, or press + and −. Scroll sideways (or Shift and the wheel) to move along. Double-click, 0 or the button resets it."
    },
    {
     "name": "onRangeChange",
@@ -2318,6 +2324,86 @@
     "type": "(v: number) => string",
     "optional": true,
     "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   }
+  ],
+  "LayerChart": [
+   {
+    "name": "layers",
+    "type": "Layer[]",
+    "optional": false,
+    "doc": "Drawn in order, the last on top. Each is `{ chart, y, label, axis, ... }`, where `chart` is BarChart, LineChart, AreaChart, ScatterChart or Candlestick and the rest are its own props."
+   },
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": true,
+    "doc": "Rows for every layer that has none of its own."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads x for every layer that doesn't say. Dates are placed by time, so layers may have different steps."
+   },
+   {
+    "name": "rightLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Title of the right axis, with its unit."
+   },
+   {
+    "name": "yDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for y. Default: fitted to the data. What falls outside is cut off."
+   },
+   {
+    "name": "rightDomain",
+    "type": "[number, number]",
+    "optional": true,
+    "doc": "Fixed [low, high] for the right axis. Default: fitted to its layers, with ticks on the same grid lines as the left."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   },
+   {
+    "name": "xLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Title of the x values' axis, with its unit."
+   },
+   {
+    "name": "yLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Title of the y values' axis, with its unit."
+   },
+   {
+    "name": "zoom",
+    "type": "boolean",
+    "optional": true,
+    "doc": "Scroll the wheel or pinch to zoom at the pointer, drag across the plot to pick a stretch, or press + and −. Scroll sideways (or Shift and the wheel) to move along. Double-click, 0 or the button resets it."
+   },
+   {
+    "name": "onRangeChange",
+    "type": "(range: [string | number, string | number] | null) => void",
+    "optional": true,
+    "doc": "The stretch of x now shown, as the data writes it, or null for all of it."
+   },
+   {
+    "name": "annotations",
+    "type": "Annotation[]",
+    "optional": true,
+    "doc": "Reference lines `{ y: 45, label }`, shaded ranges `{ x: ['2025-03-01', '2025-03-08'] }` and notes `{ x, y, label }`."
    }
   ]
  }

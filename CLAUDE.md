@@ -50,6 +50,8 @@ Put behaviour in `host/`, never in one wrapper. `host/wrap.ts` holds what wrappe
   the renderers know nothing about it.
 - Numbers along x come from `ticksX` and names from `spacedNames`; both measure the text, so labels never touch.
   `keepInside` then moves any label that would run off the edge. Names round a circle use `rimLabel`.
+- `ctx.frame` is set when a chart is a layer of `LayerChart`: `valueFrame` and `xScale` then use its scales and draw no
+  axes. Set `at` on hits and `xs` on the scene: the combined readout and `link` both find a place along x by them.
 - Anything a builder drops, merges or can't place goes in `scene.warnings`. Never drop data silently.
 
 ## Rules

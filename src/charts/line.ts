@@ -103,7 +103,7 @@ class SeriesHit implements Hit {
   constructor(
     public x: number,
     public y: number,
-    private at: number,
+    public at: number,
     private source: ReadoutSource,
   ) {}
   private present() {
@@ -277,6 +277,7 @@ function buildLine(props: LineChartProps, ctx: BuildContext): Scene {
       table: table(props, source, positions),
       summary: describe(props.label, positions.length, 'point', `, from ${format(values[0])} to ${format(values[1])}`) + notes.summary,
       crosshair: 'x',
+      xs: x,
       domain: { x: axis.domain, y: frame.domain },
       xAxis: axis.axis,
       warnings: [...warnings, ...notes.warnings],
@@ -406,6 +407,7 @@ function buildArea(props: AreaChartProps, ctx: BuildContext): Scene {
       table: table(props, source, positions),
       summary: describe(props.label, positions.length, 'point', sets.length > 1 ? ` across ${sets.length} series` : '') + notes.summary,
       crosshair: 'x',
+      xs: x,
       domain: { x: axis.domain, y: frame.domain },
       xAxis: axis.axis,
       warnings: [...warnings, ...notes.warnings],

@@ -1,4 +1,4 @@
-import { axisFormat, dateString, dateTicks, extent, formatCompact, formatDate, formatNumber, formatTime, hasOffset, linear, logScale, logTicks, looksLikeTime, num, parseTime, ticks, timeString, unique, maxOf, type Accessor } from '../core/math';
+import { axisFormat, dateString, dateTicks, extent, formatCompact, formatDate, formatNumber, formatTime, hasOffset, linear, logScale, logTicks, looksLikeTime, num, parseTime, ticks, timeString, unique, maxOf, minOf, type Accessor } from '../core/math';
 import { axisLine, spacedNames, ticksX, type Plot } from '../core/frame';
 import type { BuildContext, Label, LegendItem, Scene, XAxis } from '../core/types';
 import { clipHits, clipLabels, clipMarks } from '../marks/clip';
@@ -16,7 +16,7 @@ export interface AxisLabelProps {
 
 /** Props of charts that can let a reader pick a stretch of x. */
 export interface ZoomProps {
-  /** Drag across the plot, or press + and −, to look closer. Double-click, 0 or the button resets it. */
+  /** Scroll the wheel or pinch to zoom at the pointer, drag across the plot to pick a stretch, or press + and −. Scroll sideways (or Shift and the wheel) to move along. Double-click, 0 or the button resets it. */
   zoom?: boolean;
   /** The stretch of x now shown, as the data writes it, or null for all of it. */
   onRangeChange?(range: [string | number, string | number] | null): void;
@@ -79,9 +79,11 @@ export function xValues(raw: unknown[], format?: (v: unknown) => string): XValue
 export function xScale(x: XValues, positions: number[], plot: Plot, ctx: BuildContext, domain?: [number, number], log = false) {
   const marks: Mark[] = [axisLine([plot.left, plot.bottom, plot.right, plot.bottom])];
   const labels: Label[] = [];
-  const found = ctx.range ?? domain ?? ctx.share?.x ?? extent(positions) ?? [0, 1];
+  const found = ctx.frame?.x ?? ctx.range ?? domain ?? ctx.share?.x ?? extent(positions) ?? [0, 1];
   const inset = x.kind === 'category' ? plot.width / Math.max(2, x.names.length * 2) : 4;
   const scale = (log ? logScale : linear)(found, [plot.left + inset, plot.right - inset]);
+  const axis: XAxis | undefined = x.kind === 'category' ? undefined : { left: plot.left + inset, right: plot.right - inset, invert: scale.invert, raw: x.raw };
+  if (ctx.frame) return { scale, marks: [] as Mark[], labels, domain: found, axis };
   let widest: number | undefined;
   let wanted: { at: number; label: string }[];
   const room = Math.max(2, Math.floor(plot.width / 72));
@@ -101,8 +103,15 @@ export function xScale(x: XValues, positions: number[], plot: Plot, ctx: BuildCo
     marks.push(axisLine([px, plot.bottom, px, plot.bottom + 4]));
     labels.push({ x: px, y: plot.bottom + 7, text: t.label, anchor: 'middle', baseline: 'top', kind: 'tick', maxWidth: widest });
   }
-  const axis: XAxis | undefined = x.kind === 'category' ? undefined : { left: plot.left + inset, right: plot.right - inset, invert: scale.invert, raw: x.raw };
   return { scale, marks, labels, domain: found, axis };
+}
+
+/** How much of x one bar stands for: a category, or the smallest step between dates or numbers. */
+export function slotSize(x: XValues, positions: number[]): number {
+  if (x.kind === 'category') return 1;
+  const sorted = unique(positions).sort((a, b) => a - b);
+  const steps = sorted.slice(1).map((p, i) => p - sorted[i]);
+  return steps.length ? minOf(steps) : 1;
 }
 
 /** Cut a scene to its plot, when its axes show less than the data. */

@@ -11,6 +11,7 @@ import { surfaceDef, cloudDef } from './charts/space';
 import { funnelDef, marimekkoDef, waffleDef, divergingDef } from './charts/parts';
 import { bumpDef, intervalDef } from './charts/rank';
 import { mapDef } from './charts/map';
+import { layerDef } from './charts/layers';
 
 export const charts = {
   LineChart: lineDef,
@@ -59,6 +60,7 @@ export const charts = {
   IcicleChart: icicleDef,
   TreeDiagram: treeDef,
   MapChart: mapDef,
+  LayerChart: layerDef,
 };
 
 export type ChartName = keyof typeof charts;

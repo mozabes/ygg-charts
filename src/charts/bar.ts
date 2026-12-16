@@ -5,7 +5,7 @@ import type { BuildContext, ChartDef, CommonProps, Hit, Label, LegendItem, Reado
 import type { Mark } from '../marks/types';
 import { annotate, annotatedValues, type AnnotationProps } from './annotate';
 import { faceted } from './facet';
-import { describe, groups, mergedWarning, percent, seriesColor, seriesLegend, trim, xValues, type AxisLabelProps, type FacetProps } from './shared';
+import { describe, groups, mergedWarning, percent, seriesColor, seriesLegend, slotSize, trim, xScale, xValues, type AxisLabelProps, type FacetProps, type XValues } from './shared';
 
 export interface BarChartProps<T = any> extends CommonProps, AxisLabelProps, AnnotationProps, FacetProps<T> {
   data: T[];
@@ -36,9 +36,18 @@ function categoryFrame(
   ctx: BuildContext,
   names: string[],
   data: [number, number],
-  opts: { horizontal?: boolean; domain?: [number, number]; format?: (v: number) => string; valueRoom?: number } & AxisTitles,
+  opts: { horizontal?: boolean; domain?: [number, number]; format?: (v: number) => string; valueRoom?: number; at?: { x: XValues; slots: number[] } } & AxisTitles,
 ) {
   if (!opts.horizontal) {
+    // As one layer of several, bars stand at their x on the shared axis.
+    if (ctx.frame && opts.at) {
+      const { slots } = opts.at;
+      const { plot, y, domain, marks, labels } = valueFrame(ctx, { y: { data } });
+      const axis = xScale(opts.at.x, slots, plot, ctx);
+      const size = slotSize(opts.at.x, slots);
+      const step = opts.at.x.kind === 'category' ? plot.width / Math.max(1, opts.at.x.names.length) : axis.scale(size) - axis.scale(0);
+      return { plot, scale: y, step, start: (i: number) => axis.scale(slots[i]) - step / 2, marks, labels, domain };
+    }
     const frame = valueFrame(ctx, { y: { data, zero: true, domain: opts.domain, format: opts.format }, top: opts.valueRoom, xLabel: opts.xLabel, yLabel: opts.yLabel });
     const step = frame.plot.width / names.length;
     const { every, maxWidth } = spacedNames(names, step, ctx);
@@ -87,7 +96,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
   const data = props.data ?? [];
   const raw = ctx.share?.xs ?? data.map(getX);
   const x = xValues(raw, props.formatX);
-  const slots = unique(raw.map(x.at).filter((p): p is number => p !== null));
+  const slots = unique((ctx.frame ? data.map(getX) : raw).map(x.at).filter((p): p is number => p !== null));
   if (x.kind !== 'category') slots.sort((a, b) => a - b);
   const slotOf = new Map(slots.map((p, i) => [p, i]));
   const sets = groups(data, props.series !== undefined ? accessor(props.series, 'series') : null, ctx.share?.series);
@@ -144,7 +153,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
   const reach = extent([...totals, ...ranges, ...lines.flatMap((l) => l.values), ...annotatedValues(props.annotations), props.target ?? null])!;
   const write = share ? percent : format;
   const valueRoom = props.values ? (props.horizontal ? maxOf(totals.map((v) => ctx.metrics.measure(write(v)))) + 12 : ctx.metrics.fontSize + 8) : undefined;
-  const frame = categoryFrame(ctx, names, reach, { horizontal: props.horizontal, domain: props.yDomain, format: share ? percent : props.formatValue, valueRoom, xLabel: props.xLabel, yLabel: props.yLabel });
+  const frame = categoryFrame(ctx, names, reach, { horizontal: props.horizontal, domain: props.yDomain, format: share ? percent : props.formatValue, valueRoom, at: { x, slots }, xLabel: props.xLabel, yLabel: props.yLabel });
   const { plot } = frame;
   const gap = Math.min(frame.step * 0.25, 14);
   const band = Math.max(1, frame.step - gap);
@@ -206,6 +215,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
         y: hy,
         box: rect,
         title: names[i],
+        at: slot,
         rows: [{ label: set.name || 'Value', value: share ? `${format(entry.v)} (${percent(v)})` : format(entry.v) + range, color: seriesColor(s) }, ...overlaid],
         datum: entry.data.length === 1 ? entry.data[0] : entry.data,
       });
@@ -278,6 +288,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
       summary: describe(props.label, slots.length, 'bar group', sets.length > 1 ? ` of ${sets.length} series` : '') + notes.summary,
       stepY: sets.length,
       stepX: 1,
+      xs: x,
       domain: { y: frame.domain },
       warnings: [...warnings, ...notes.warnings],
     },

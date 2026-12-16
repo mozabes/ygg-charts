@@ -8,6 +8,7 @@ import type { ChartDef, CommonProps, Hit, Scene, View3d } from '../core/types';
 import { createGpuSurface, gpuDevice } from '../gpu/surface';
 import { pointInPolygon } from '../marks/geometry';
 import type { ResolvedMark, Surface } from '../marks/types';
+import { join, tell, type Cursor, type Linked } from './link';
 import { readTheme, type Theme } from './theme';
 import { tween } from './tween';
 
@@ -235,9 +236,9 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
 
   /* ---- readout ---- */
 
-  const show = (index: number, announce: boolean) => {
+  const show = (index: number, announce: boolean, instead?: Hit) => {
     active = scene && index >= 0 && index < scene.hits.length ? index : -1;
-    const hit: Hit | undefined = active >= 0 ? scene!.hits[active] : undefined;
+    const hit: Hit | undefined = active >= 0 ? (instead ?? scene!.hits[active]) : undefined;
     for (const node of [guideX, guideY, ring, tip]) node.hidden = !hit;
     if (!hit || !scene) return;
     const panel = scene.panels?.find((p) => active >= p.from && active < p.to);
@@ -275,6 +276,84 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     tip.style.left = `${Math.max(0, Math.min(width - w, left))}px`;
     tip.style.top = `${Math.max(0, Math.min(height - h, hit.y - h / 2))}px`;
     if (announce) live.textContent = [title, ...hit.rows.map((r) => `${r.label} ${r.value}`)].join(', ');
+  };
+
+  /* ---- linked charts ---- */
+
+  let linkName: string | undefined;
+  let leave: (() => void) | null = null;
+  /** The place another chart is pointing at, while this one is following it. */
+  let followed: Cursor | null = null;
+  /** The last place this chart told the others. */
+  let told: string | null = null;
+
+  /** The hit at the place another chart points at: the same category, or the nearest x this chart has. */
+  const matching = (cursor: Cursor): number => {
+    if (!scene?.xs || scene.xs.kind !== cursor.kind) return -1;
+    const { xs, hits } = scene;
+    if (cursor.kind === 'category') return hits.findIndex((h) => h.at !== undefined && xs.raw(h.at) === cursor.at);
+    // A chart of whole days shows the day a time falls on.
+    const wanted = cursor.kind === 'date' && !xs.times ? Math.floor(cursor.at as number) : (cursor.at as number);
+    let best = -1;
+    let before = false;
+    let after = false;
+    hits.forEach((h, i) => {
+      if (h.at === undefined) return;
+      if (h.at <= wanted) before = true;
+      if (h.at >= wanted) after = true;
+      if (best < 0 || Math.abs(h.at - wanted) < Math.abs(hits[best].at! - wanted)) best = i;
+    });
+    // Past either end there is nothing to show, rather than the last value again.
+    return before && after ? best : -1;
+  };
+
+  const linked: Linked = {
+    follow(cursor) {
+      followed = cursor;
+      told = null;
+      const index = cursor ? matching(cursor) : -1;
+      if (index < 0) return show(-1, false);
+      // Grouped bars have a hit each; a follower has no pointer to choose one, so it shows them all.
+      const { hits, panels } = scene!;
+      const first = hits[index];
+      const end = panels?.find((p) => index >= p.from && index < p.to)?.to ?? hits.length;
+      const rows = [...first.rows];
+      for (let i = index + 1; i < end && hits[i].at === first.at && hits[i].title === first.title; i++) {
+        for (const row of hits[i].rows) if (!rows.some((r) => r.label === row.label && r.value === row.value)) rows.push(row);
+      }
+      show(index, false, rows.length === first.rows.length ? undefined : { x: first.x, y: first.y, radius: first.radius, box: first.box, title: first.title, rows: rows.slice(0, 8) });
+    },
+  };
+
+  /** Tell the linked charts where this one's readout is. */
+  const cast = () => {
+    if (!linkName) return;
+    const at = active >= 0 ? scene?.hits[active].at : undefined;
+    const cursor: Cursor | null = at !== undefined && scene?.xs ? { kind: scene.xs.kind, at: scene.xs.kind === 'category' ? scene.xs.raw(at) : at } : null;
+    const key = cursor && `${cursor.kind} ${cursor.at}`;
+    if (key === told) return;
+    told = key;
+    tell(linkName, linked, cursor);
+  };
+
+  /** Show a readout because the reader pointed here, not because a linked chart did. */
+  const point = (index: number, announce: boolean) => {
+    followed = null;
+    show(index, announce);
+    cast();
+  };
+  /** The pointer or the focus left. A readout that another chart put here is not ours to end. */
+  const away = () => {
+    if (!followed) point(-1, false);
+  };
+
+  const relink = () => {
+    if (linkName === props.link) return;
+    if (told && linkName) tell(linkName, linked, null);
+    leave?.();
+    told = followed = null;
+    linkName = props.link;
+    leave = linkName ? join(linkName, linked) : null;
   };
 
   // Indexes over the scene's hits, built on the first pointer move after a render: a scan of every hit
@@ -368,28 +447,131 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     return [event.clientX - rect.left, event.clientY - rect.top] as const;
   };
 
-  /** Show a stretch of x, or all of it. */
-  const setRange = (next: [number, number] | null) => {
+  const ends = () => {
+    const axis = scene?.xAxis;
+    return range && axis ? ([axis.raw(range[0]), axis.raw(range[1])] as [string | number, string | number]) : null;
+  };
+  /** Say and report the stretch shown, once the wheel or a pinch has come to rest. */
+  let settle = 0;
+  const settled = () => {
+    clearTimeout(settle);
+    settle = 0;
+    const shown = ends();
+    live.textContent = shown ? `Showing ${shown[0]} to ${shown[1]}` : 'Showing everything';
+    (props as P & { onRangeChange?(range: [string | number, string | number] | null): void }).onRangeChange?.(shown);
+  };
+  /** Show a stretch of x, or all of it. `moving`: more changes are on their way. */
+  const setRange = (next: [number, number] | null, moving = false) => {
     range = next;
     active = -1;
+    if (moving) {
+      schedule();
+      clearTimeout(settle);
+      settle = window.setTimeout(settled, 200);
+      return;
+    }
     render(false);
-    const axis = scene?.xAxis;
-    const ends = next && axis ? ([axis.raw(next[0]), axis.raw(next[1])] as [string | number, string | number]) : null;
-    live.textContent = ends ? `Showing ${ends[0]} to ${ends[1]}` : 'Showing everything';
-    (props as P & { onRangeChange?(range: [string | number, string | number] | null): void }).onRangeChange?.(ends);
+    cast();
+    settled();
   };
   /** All of x, while not zoomed. Kept so zooming out knows where to stop. */
   let full: [number, number] | null = null;
+  /** The axis as it stands, with any change not drawn yet drawn first: the wheel can turn twice in a frame. */
+  const axisNow = () => {
+    if (pending) {
+      cancelAnimationFrame(pending);
+      pending = 0;
+      render(false);
+    }
+    return full ? scene?.xAxis : undefined;
+  };
+  /** Zoom by a factor about a spot that stays put, in pixels. False when it is already as far in or out as it goes. */
+  const zoomAt = (px: number, factor: number, moving = false): boolean => {
+    const axis = axisNow();
+    if (!axis || !full) return false;
+    // Two or three readings across the plot are close enough; further in there would be nothing to see.
+    if (factor < 1 && scene!.hits.length <= 3) return false;
+    if (factor > 1 && !range) return false;
+    const at = Math.max(axis.left, Math.min(axis.right, px));
+    // In pixels, so it holds for a logarithmic axis too.
+    const next: [number, number] = [Math.max(full[0], axis.invert(at - (at - axis.left) * factor)), Math.min(full[1], axis.invert(at + (axis.right - at) * factor))];
+    if (next[0] <= full[0] && next[1] >= full[1]) setRange(null, moving);
+    else if (next[1] - next[0] > (full[1] - full[0]) * 1e-5) setRange(next, moving);
+    else return false;
+    return true;
+  };
   const zoomBy = (factor: number) => {
     const axis = scene?.xAxis;
-    if (!axis || !full) return;
-    const [lo, hi] = range ?? full;
-    const middle = active >= 0 ? axis.invert(scene!.hits[active].x) : (lo + hi) / 2;
-    const next: [number, number] = [Math.max(full[0], middle - (middle - lo) * factor), Math.min(full[1], middle + (hi - middle) * factor)];
-    if (next[0] <= full[0] && next[1] >= full[1]) {
-      if (range) setRange(null);
-    } else if (next[1] - next[0] > (full[1] - full[0]) * 1e-5) setRange(next);
+    if (axis) zoomAt(active >= 0 ? scene!.hits[active].x : (axis.left + axis.right) / 2, factor);
   };
+  /** Slide the stretch shown by some pixels, stopping at either end. */
+  const slide = (px: number): boolean => {
+    const axis = axisNow();
+    if (!axis || !full || !range) return false;
+    const { left, right, invert } = axis;
+    const [lo, hi] = full;
+    const fits = (by: number) => (by < 0 ? invert(left + by) >= lo : invert(right + by) <= hi);
+    let by = px;
+    if (!fits(by)) {
+      // Find the end. Halving works on any scale.
+      let [inside, outside] = [0, by];
+      for (let i = 0; i < 24; i++) {
+        const middle = (inside + outside) / 2;
+        if (fits(middle)) inside = middle;
+        else outside = middle;
+      }
+      by = inside;
+    }
+    if (Math.abs(by) < 0.01) return false;
+    setRange([invert(left + by), invert(right + by)], true);
+    return true;
+  };
+
+  /** When the page last scrolled past under the pointer: a scroll that began elsewhere carries on. */
+  let passing = 0;
+  /** When the wheel last zoomed or moved the chart. It stays with the chart until it rests, so the page doesn't lurch at the end. */
+  let holding = 0;
+  const onWheel = (event: WheelEvent) => {
+    const unit = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? height : 1;
+    const [dx, dy] = [event.deltaX * unit, event.deltaY * unit];
+    // A trackpad pinch arrives as a wheel with Ctrl held. Left alone, the browser zooms the whole page.
+    const pinch = event.ctrlKey || event.metaKey;
+    if (!pinch && event.timeStamp - passing < 250) {
+      passing = event.timeStamp;
+      return;
+    }
+    const sideways = !pinch && Math.abs(dx) > Math.abs(dy);
+    const speed = pinch && Math.abs(dy) < 50 ? 0.01 : 0.002;
+    const used = picking ? true : sideways ? slide(dx) : dy !== 0 && zoomAt(position(event)[0], Math.max(0.5, Math.min(2, Math.exp(dy * speed))), true);
+    // With nothing to zoom out of, a plain wheel scrolls the page.
+    if (used || pinch || range || event.timeStamp - holding < 300) {
+      event.preventDefault();
+      holding = event.timeStamp;
+    } else passing = event.timeStamp;
+  };
+  const onPageScroll = (event: WheelEvent) => {
+    if (!plot.contains(event.target as Node)) passing = event.timeStamp;
+  };
+  let wheeling = false;
+  const listenWheel = (on: boolean) => {
+    if (on === wheeling) return;
+    wheeling = on;
+    if (on) {
+      plot.addEventListener('wheel', onWheel, { passive: false });
+      window.addEventListener('wheel', onPageScroll, { passive: true });
+    } else {
+      plot.removeEventListener('wheel', onWheel);
+      window.removeEventListener('wheel', onPageScroll);
+    }
+  };
+
+  /** Fingers on a chart that zooms. Two of them pinch. */
+  const fingers = new Map<number, number>();
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return { gap: Math.max(20, Math.abs(a - b)), middle: (a + b) / 2 };
+  };
+
   let picking: { from: number; to: number } | null = null;
   let picked = false;
   const along = (event: PointerEvent) => {
@@ -408,9 +590,22 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     plot.focus();
   });
   plot.addEventListener('dblclick', () => range && setRange(null));
+  const lift = (event: PointerEvent) => fingers.delete(event.pointerId);
+  plot.addEventListener('pointerup', lift);
+  plot.addEventListener('pointercancel', lift);
 
   plot.addEventListener('pointerdown', (event) => {
     picked = false;
+    if (zoomable() && event.pointerType === 'touch') {
+      fingers.set(event.pointerId, position(event)[0]);
+      if (fingers.size === 2) {
+        endPick();
+        picked = true;
+        point(-1, false);
+        plot.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
     if (zoomable() && event.button === 0) {
       const from = along(event);
       picking = { from, to: from };
@@ -436,6 +631,16 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     endPick();
   });
   plot.addEventListener('pointermove', (event) => {
+    if (fingers.size >= 2) {
+      if (fingers.size > 2 || !fingers.has(event.pointerId)) return;
+      const before = spread();
+      fingers.set(event.pointerId, position(event)[0]);
+      const now = spread();
+      zoomAt(now.middle, before.gap / now.gap, true);
+      slide(before.middle - now.middle);
+      return;
+    }
+    if (fingers.has(event.pointerId)) fingers.set(event.pointerId, position(event)[0]);
     if (drag) {
       // Letting go after a turn is not a click on a mark.
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) picked = true;
@@ -448,14 +653,14 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
         brush.hidden = false;
         brush.style.left = `${Math.min(picking.from, picking.to)}px`;
         brush.style.width = `${Math.abs(picking.to - picking.from)}px`;
-        show(-1, false);
+        point(-1, false);
         return;
       }
       brush.hidden = true;
     }
-    show(locate(...position(event)), false);
+    point(locate(...position(event)), false);
   });
-  plot.addEventListener('pointerleave', () => show(-1, false));
+  plot.addEventListener('pointerleave', away);
   plot.addEventListener('click', (event) => {
     // The end of a drag, which picked a range or turned the view, is not a click on a mark.
     if (picked) {
@@ -463,10 +668,10 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
       return;
     }
     const index = locate(...position(event));
-    show(index, false);
+    point(index, false);
     if (index >= 0) props.onSelect?.(scene!.hits[index].datum, scene!.hits[index]);
   });
-  plot.addEventListener('blur', () => show(-1, false));
+  plot.addEventListener('blur', away);
   plot.addEventListener('keydown', (event) => {
     if (event.target !== plot) return;
     if (zoomable() && !event.ctrlKey && !event.metaKey && !event.altKey && '+=-0'.includes(event.key)) {
@@ -495,7 +700,7 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = n - 1;
     else if (event.key === 'Escape') {
-      show(-1, false);
+      point(-1, false);
       return;
     } else if ((event.key === 'Enter' || event.key === ' ') && active >= 0) {
       event.preventDefault();
@@ -503,7 +708,7 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
       return;
     } else return;
     event.preventDefault();
-    show(next < 0 || next >= n ? active : next, true);
+    point(next < 0 || next >= n ? active : next, true);
   });
 
   function turn(yaw: number, pitch: number) {
@@ -529,6 +734,7 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     if (!zoomed) full = next.xAxis ? [next.xAxis.invert(next.xAxis.left), next.xAxis.invert(next.xAxis.right)] : null;
     reset.hidden = !zoomed;
     plot.toggleAttribute('data-zoom', zoomable());
+    listenWheel(zoomable());
     empty.hidden = !next.empty;
     empty.textContent = props.emptyText ?? 'No data';
     summary.textContent = next.summary;
@@ -544,7 +750,9 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
       tweenStart = performance.now();
       marks = resolved;
     }
-    if (active >= 0) show(active < next.hits.length ? active : -1, false);
+    relink();
+    if (followed) linked.follow(followed);
+    else if (active >= 0) show(active < next.hits.length ? active : -1, false);
     else show(-1, false);
     ensureSurface();
     if (surface) {
@@ -618,9 +826,13 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     refresh,
     destroy() {
       destroyed = true;
+      if (told && linkName) tell(linkName, linked, null);
+      leave?.();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(pending);
       cancelAnimationFrame(themeCheck);
+      clearTimeout(settle);
+      listenWheel(false);
       resize.disconnect();
       themeChange.disconnect();
       onScreen.disconnect();
