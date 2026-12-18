@@ -27,8 +27,8 @@ const staticRoutes = (): Plugin => ({
 
 export default defineConfig({
   root: here,
-  // https://mozabes.github.io/ygg-charts/ (set SITE_BASE=/ for a root deploy)
-  base: process.env.SITE_BASE ?? '/ygg-charts/',
+  // https://ygg-charts.mikeobrien.io/ (set SITE_BASE=/folder/ to serve it from a folder)
+  base: process.env.SITE_BASE ?? '/',
   plugins: [react(), staticRoutes()],
   resolve: {
     alias: [

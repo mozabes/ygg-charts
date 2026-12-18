@@ -88,7 +88,7 @@ ${families.map((f) => `\n### ${f}\n${samples.filter((s) => s.family === f).map((
 `;
 writeFileSync('CHARTS.md', index);
 
-const SITE = 'https://mozabes.github.io/ygg-charts';
+const SITE = 'https://ygg-charts.mikeobrien.io';
 const llms = `# ygg-charts
 
 > Dependency-free charts (@mozabes/ygg-charts) drawn with WebGPU or Canvas 2D, with React, Vue, Solid and Svelte wrappers, built for people and coding agents.
