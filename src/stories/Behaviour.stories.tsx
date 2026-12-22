@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, spyOn, userEvent, waitFor } from 'storybook/test';
 import { byId, samples } from '../catalog/samples';
 import { gpuDevice } from '../gpu/surface';
 import { effects, shaders } from '../index';
@@ -42,14 +42,11 @@ export const RestoredCanvas: Story = {
   play: async ({ canvasElement }) => {
     const root = await drawn(canvasElement);
     const canvas = root.querySelector('canvas')!;
-    const ctx = canvas.getContext('2d')!;
-    const inked = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > 0);
-    // The labels are there before the first paint, which waits for a frame.
-    await waitFor(() => expect(inked()).toBe(true));
-    ctx.reset();
-    expect(inked()).toBe(false);
+    // Watch the drawing, not the pixels: where the GPU process really is restarting, as it does in CI,
+    // reading a canvas can leave it blank for good.
+    const fill = spyOn(canvas.getContext('2d')!, 'fill');
     canvas.dispatchEvent(new Event('contextrestored'));
-    expect(inked()).toBe(true);
+    expect(fill.mock.calls.length).toBeGreaterThanOrEqual(bars.length);
   },
 };
 
