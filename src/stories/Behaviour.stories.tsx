@@ -44,7 +44,8 @@ export const RestoredCanvas: Story = {
     const canvas = root.querySelector('canvas')!;
     const ctx = canvas.getContext('2d')!;
     const inked = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > 0);
-    expect(inked()).toBe(true);
+    // The labels are there before the first paint, which waits for a frame.
+    await waitFor(() => expect(inked()).toBe(true));
     ctx.reset();
     expect(inked()).toBe(false);
     canvas.dispatchEvent(new Event('contextrestored'));
