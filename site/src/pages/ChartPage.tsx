@@ -39,7 +39,7 @@ export function ChartPage({ sample }: { sample: Sample }) {
   const link = (s: Sample | undefined) => (s ? { title: s.name, href: `/charts/${s.id}` } : undefined);
   return (
     <>
-      <Hero contained size="compact" eyebrow={sample.family} title={sample.name} lede={sample.note} />
+      <Hero contained size="compact" title={sample.name} lede={sample.note} />
       <Container>
         <Stack gap="large" className="page">
           <Stack direction="row" gap="large" wrap align="center">
