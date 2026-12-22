@@ -149,6 +149,41 @@ function island(): core.GeoShapes {
 }
 const parishes = island();
 
+/* These draw from the same seed, so they come after everything that was here before them. */
+const basins = ['North bay', 'East bay', 'South bay', 'West bay', 'Harbour', 'Sound'].flatMap((basin, b) =>
+  range(120).map((i) => ({ date: day(i), basin, change: round(26 * Math.sin(i / (7 + b * 1.3) + b * 1.4) + 9 * Math.sin(i / 2.7 + b) + normal(0, 3)) })),
+);
+const clubs = [
+  { sets: ['Walks'], value: 64 },
+  { sets: ['Swims'], value: 41 },
+  { sets: ['Walks', 'Cycles'], value: 38 },
+  { sets: ['Cycles'], value: 29 },
+  { sets: ['Walks', 'Swims'], value: 24 },
+  { sets: ['Walks', 'Swims', 'Cycles'], value: 17 },
+  { sets: ['Rows'], value: 12 },
+  { sets: ['Swims', 'Rows'], value: 11 },
+  { sets: ['Walks', 'Swims', 'Cycles', 'Rows'], value: 5 },
+];
+const leaves = ['Oak', 'Birch', 'Willow'].flatMap((kind, k) =>
+  range(45).map(() => {
+    const length = normal(6 + k * 2.2, 1);
+    return { kind, length: round(length, 1), width: round(length * (0.62 - k * 0.17) + normal(0, 0.35), 1), stalk: round(1 + k * 0.5 + normal(0, 0.3), 1), veins: round(14 - k * 3 + normal(0, 1.4)) };
+  }),
+);
+const soils = ['Valley', 'Hill', 'Shore'].flatMap((place, p) =>
+  range(22).map(() => {
+    const [sand, silt, clay] = [[25, 45, 30], [45, 30, 25], [78, 14, 8]][p].map((v) => Math.max(1, v + normal(0, 6)));
+    return { place, sand: round(sand, 1), silt: round(silt, 1), clay: round(clay, 1) };
+  }),
+);
+const winds = range(15).flatMap((i) =>
+  range(9).map((j) => {
+    const [x, y] = [i - 7, j - 4];
+    const pull = 9 * Math.exp(-(x * x + y * y) / 26);
+    return { east: i * 10, north: j * 10, u: round((-y / 2.4) * pull * 0.5 + 2.5, 1), v: round((x / 2.4) * pull * 0.5 + 0.6, 1) };
+  }),
+);
+
 export interface Sample {
   id: string;
   name: string;
@@ -228,6 +263,13 @@ export const samples: Sample[] = [
   sample('MapChart', 'Place', core.mapDef, 'Regions shaded by value, from your own GeoJSON.', { label: 'Sheep per parish', shapes: parishes, data: parishes.features.slice(0, 11).map((f, i) => ({ id: f.id, value: round(80 + 70 * Math.sin(i * 1.7) + i * 14) })), names: true }, `<MapChart label="Sheep per parish" shapes={geojson} data={[{ id: 'ashby', value: 120 }]} names />`),
   sample('SurfacePlot', '3D', core.surfaceDef, 'A grid of heights. Drag to turn it.', { label: 'Sea floor', data: surface, xValues: range(22).map((i) => i * 5), zValues: range(22).map((i) => i * 5), xLabel: 'East (km)', zLabel: 'North (km)', yLabel: 'Height (m)' }, `<SurfacePlot label="Sea floor" data={heights} xValues={eastings} zValues={northings} />`),
   sample('PointCloud', '3D', core.cloudDef, 'A 3D scatter. Drag to turn it.', { label: 'Specimens', data: cloud, series: 'series' }, `<PointCloud label="Specimens" data={points} series="series" />`),
+  sample('CirclePacking', 'Parts', core.packDef, 'Nested parts as circles inside circles. Shows the grouping best; a Treemap compares sizes better.', { label: 'Land use', data: tree }, `<CirclePacking label="Land use" data={[{ label: 'Forest', children: [{ label: 'Pine', value: 420 }, { label: 'Birch', value: 260 }] }]} />`),
+  sample('ArcDiagram', 'Flow', core.arcDef, 'Links between names on a line. The order of the names is what shows the pattern.', { label: 'Journeys between towns', data: travel }, `<ArcDiagram label="Journeys" data={[{ source: 'Bergen', target: 'Oslo', value: 34 }]} order={['Bergen', 'Oslo']} />`),
+  sample('HorizonChart', 'Trends', core.horizonDef, 'Many series in little height. Each is folded into bands, darker for further from the middle.', { label: 'Sea level against the usual', data: basins, x: 'date', y: 'change', series: 'basin', format: { suffix: ' cm' } }, `<HorizonChart label="Sea level against the usual" data={[{ date: '2025-03-01', basin: 'Sound', change: -4 }]} x="date" y="change" series="basin" />`),
+  sample('UpSetPlot', 'Relationship', core.upsetDef, 'How sets overlap, past the three a Venn diagram can show.', { label: 'What members do', data: clubs, value: 'value' }, `<UpSetPlot label="What members do" data={[{ sets: ['Walks'], value: 64 }, { sets: ['Walks', 'Swims'], value: 24 }]} value="value" />`),
+  sample('ScatterMatrix', 'Relationship', core.splomDef, 'Every pair of several measures, with how closely each pair goes together.', { label: 'Leaves of three trees', data: leaves, dimensions: ['length', 'width', 'stalk', 'veins'], series: 'kind' }, `<ScatterMatrix label="Leaves of three trees" data={[{ kind: 'Oak', length: 6.1, width: 3.9, stalk: 1.1 }]} dimensions={['length', 'width', 'stalk']} series="kind" />`),
+  sample('TernaryPlot', 'Relationship', core.ternaryDef, 'Three shares that add up to a whole, such as sand, silt and clay.', { label: 'What the soil is made of', data: soils, a: 'clay', b: 'sand', c: 'silt', series: 'place' }, `<TernaryPlot label="What the soil is made of" data={[{ place: 'Hill', sand: 45, silt: 30, clay: 25 }]} a="clay" b="sand" c="silt" series="place" />`),
+  sample('VectorField', 'Relationship', core.fieldDef, 'Direction and strength at many places: wind, currents, slopes.', { label: 'Wind over the strait', data: winds, x: 'east', y: 'north', xLabel: 'East (km)', yLabel: 'North (km)', valueLabel: 'Wind (m/s)' }, `<VectorField label="Wind over the strait" data={[{ east: 0, north: 10, u: 3.2, v: -1.1 }]} x="east" y="north" valueLabel="Wind (m/s)" />`),
 ];
 
 export const byId = (id: string) => samples.find((s) => s.id === id)!;

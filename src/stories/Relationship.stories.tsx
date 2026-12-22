@@ -10,3 +10,7 @@ export const ContourPlot: StoryObj = chartStory('contour-plot');
 export const ParallelCoordinates: StoryObj = chartStory('parallel-coordinates');
 export const MatrixHeatmap: StoryObj = chartStory('matrix-heatmap');
 export const RadarChart: StoryObj = chartStory('radar-chart');
+export const ScatterMatrix: StoryObj = chartStory('scatter-matrix');
+export const TernaryPlot: StoryObj = chartStory('ternary-plot');
+export const VectorField: StoryObj = chartStory('vector-field');
+export const UpSetPlot: StoryObj = chartStory('up-set-plot');

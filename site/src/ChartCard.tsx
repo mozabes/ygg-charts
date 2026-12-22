@@ -12,12 +12,12 @@ export function Live({ sample, ...rest }: { sample: Sample } & Record<string, un
 }
 
 /** A chart on a card. Cards in a row share a height, so shorter charts sit in the middle. */
-export function ChartCard({ sample, height, footer, linked = false }: { sample: Sample; height?: number; footer?: ReactNode; linked?: boolean }) {
+export function ChartCard({ sample, height, footer, linked = false, level = 3 }: { sample: Sample; height?: number; footer?: ReactNode; linked?: boolean; level?: 2 | 3 }) {
   const own = sample.name === 'Sparkline' ? 48 : sample.name === 'CalendarHeatmap' ? undefined : height;
   return (
     <Card className="chart-card" footer={footer} fill>
       <Stack gap="3xSmall" align="center">
-        <Heading level={3} size="large">{linked ? <Link href={`/charts/${sample.id}`} variant="muted">{sample.name}</Link> : sample.name}</Heading>
+        <Heading level={level} size="large">{linked ? <Link href={`/charts/${sample.id}`} variant="muted">{sample.name}</Link> : sample.name}</Heading>
         <Text size="small" tone="muted" className="note">{sample.note}</Text>
       </Stack>
       <Stack grow justify="center" className="chart-body">

@@ -199,3 +199,107 @@ describe('map', () => {
     }
   });
 });
+
+describe('packed circles', () => {
+  const data = Array.from({ length: 6 }, (_, g) => ({ label: `g${g}`, children: Array.from({ length: 5 + g * 9 }, (_, i) => ({ label: `${i}`, value: 1 + ((i * 7 + g * 3) % 23) })) }));
+  const { hits } = build('CirclePacking', { data });
+  const depth = (t: string) => t.split(' / ').length;
+  const [parents, leaves] = [hits.filter((h) => depth(h.title) === 1), hits.filter((h) => depth(h.title) === 2)];
+  const apart = (a: (typeof hits)[0], b: (typeof hits)[0]) => Math.hypot(a.x - b.x, a.y - b.y);
+  it('never overlap, and stay inside their parent and the chart', () => {
+    for (const list of [parents, leaves]) list.forEach((a, i) => list.slice(i + 1).forEach((b) => expect(apart(a, b)).toBeGreaterThan(a.radius! + b.radius! - 0.01)));
+    for (const leaf of leaves) {
+      const parent = parents.find((p) => p.title === leaf.title.split(' / ')[0])!;
+      expect(apart(leaf, parent) + leaf.radius!).toBeLessThan(parent.radius! + 0.01);
+    }
+    for (const p of parents) for (const [at, room] of [[p.x, 600], [p.y, 360]]) expect(at - p.radius! > -0.01 && at + p.radius! < room + 0.01).toBe(true);
+  });
+  it('have areas in step with their values', () => {
+    const per = leaves.map((h) => h.radius! ** 2 / (h.amount as number));
+    expect(Math.max(...per) / Math.min(...per)).toBeCloseTo(1, 5);
+  });
+});
+
+describe('ArcDiagram', () => {
+  it('keeps the order given, adds up repeats and tells there from back', () => {
+    const data = [{ source: 'a', target: 'b', value: 1 }, { source: 'a', target: 'b', value: 2 }, { source: 'b', target: 'a', value: 5 }, { source: 'c', target: 'c', value: 9 }];
+    const scene = build('ArcDiagram', { data, order: ['b', 'a', 'zzz'] });
+    expect(scene.labels.map((l) => l.text)).toEqual(['b', 'a']);
+    const [there, back] = [scene.hits.find((h) => h.title === 'a to b')!, scene.hits.find((h) => h.title === 'b to a')!];
+    expect(there.amount).toBe(3);
+    expect(Math.abs(there.y - back.y)).toBeGreaterThan(5);
+    expect(scene.warnings!.join()).toContain('added together');
+    expect(scene.warnings!.join()).toContain('itself');
+  });
+});
+
+describe('HorizonChart', () => {
+  const data = [-20, -5, 0, 10, 30, null, 30, 12].map((y, x) => ({ x, y }));
+  const scene = build('HorizonChart', { data, bands: 3 });
+  const bands = scene.marks.filter((m) => m.type === 'band');
+  it('fills a band to the top exactly where the value passes it', () => {
+    const lowest = bands.find((b) => b.key === '/0/0')!;
+    const tops = lowest.top.filter((_, i) => i % 2);
+    expect(lowest.fill).toMatch(/^div:0\.[67]/);
+    // From 0 at x=2 to 10 at x=3: a 10-step band is full from there on.
+    const x = scene.hits.map((h) => h.x);
+    const full = lowest.top.filter((v, i) => i % 2 === 0 && lowest.top[i + 1] === Math.min(...tops));
+    expect(Math.min(...full)).toBeCloseTo(x[3]);
+  });
+  it('breaks at a missing value, names every band in the legend, and says so in numbers', () => {
+    expect(new Set(bands.map((b) => b.key!.split('/')[1]))).toEqual(new Set(['0', '1']));
+    expect(scene.legend!.map((l) => l.label)).toContain('20 to 30');
+    expect(scene.legend!.map((l) => l.label)).toContain('-20 to -10'.replaceAll('-', scene.legend![0].label.startsWith('-') ? '-' : '−'));
+    expect(scene.hits).toHaveLength(7);
+  });
+});
+
+describe('UpSetPlot', () => {
+  it('counts exact combinations, whichever way round they are written', () => {
+    const scene = build('UpSetPlot', { data: [{ sets: ['a', 'b'] }, { sets: ['b', 'a'] }, { sets: ['a'] }, { sets: [] }, { sets: ['c', 'c'] }] });
+    const said = new Map(scene.hits.map((h) => [h.title, h.rows[0].value]));
+    expect(said.get('a and b')).toBe('2');
+    expect(said.get('a only')).toBe('1');
+    expect(said.get('a')).toBe('3');
+    expect(said.get('c')).toBe('1');
+    expect(scene.warnings!.join()).toContain('in no set');
+  });
+  it('says what it does not draw', () => {
+    const data = Array.from({ length: 5 }, (_, i) => ({ sets: [`s${i}`], n: i + 1 }));
+    const scene = build('UpSetPlot', { data, value: 'n', limit: 2 });
+    expect(scene.warnings!.join()).toContain('3 smaller combinations');
+    expect(scene.table.rows).toHaveLength(10);
+  });
+});
+
+describe('ScatterMatrix', () => {
+  it('draws each pair once and writes its correlation', () => {
+    const data = [1, 2, 3, 4].map((a) => ({ a, b: -2 * a, c: a % 2 }));
+    const scene = build('ScatterMatrix', { data, dimensions: ['a', 'b', 'c'] });
+    expect(scene.panels).toHaveLength(3);
+    expect(scene.hits).toHaveLength(12);
+    expect(scene.panels![0].title).toContain('−1.00');
+    expect(scene.summary).toContain('a and b go together most closely');
+  });
+});
+
+describe('TernaryPlot', () => {
+  it('puts a whole at its corner and an even split in the middle, whatever the units', () => {
+    const scene = build('TernaryPlot', { data: [{ a: 7, b: 0, c: 0 }, { a: 0, b: 2, c: 0 }, { a: 0, b: 0, c: 1 }, { a: 9, b: 9, c: 9 }, { a: -1, b: 1, c: 1 }] });
+    const [a, b, c, even] = scene.hits;
+    expect(a.y).toBeLessThan(b.y);
+    expect(b.x).toBeLessThan(c.x);
+    expect(even.x).toBeCloseTo((a.x + b.x + c.x) / 3);
+    expect(even.y).toBeCloseTo((a.y + b.y + c.y) / 3);
+    expect(scene.warnings!.join()).toContain('1 row is left out');
+  });
+});
+
+describe('VectorField', () => {
+  it('points arrows the way the numbers do, with the head at the far end', () => {
+    const scene = build('VectorField', { data: [{ x: 0, y: 0, u: 0, v: 3 }, { x: 1, y: 1, u: -1, v: 0 }, { x: 2, y: 0, u: 0, v: 0 }] });
+    expect(scene.hits.map((h) => h.rows[1].value)).toEqual(['up', 'left', 'nowhere']);
+    const head = scene.marks.find((m): m is PolygonMark => m.type === 'polygon')!;
+    expect(head.points[1]).toBeLessThan(scene.hits[0].y);
+  });
+});

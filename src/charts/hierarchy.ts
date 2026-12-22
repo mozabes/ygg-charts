@@ -20,7 +20,7 @@ export interface TreeProps extends CommonProps {
   formatValue?: (v: number) => string;
 }
 
-interface Sized {
+export interface Sized {
   node: TreeNode;
   value: number;
   children: Sized[];
@@ -33,10 +33,10 @@ function size(node: TreeNode, path: string): Sized {
   return { node, children, path: here, value: children.length ? sum(children.map((c) => c.value)) : Math.max(0, node.value ?? 0) };
 }
 
-const roots = (props: TreeProps) => (props.data ?? []).map((n) => size(n, '')).filter((n) => n.value > 0).sort((a, b) => b.value - a.value);
+export const roots = (props: TreeProps) => (props.data ?? []).map((n) => size(n, '')).filter((n) => n.value > 0).sort((a, b) => b.value - a.value);
 
 /** Areas and angles can't be negative. */
-function treeWarnings(props: TreeProps): string[] | undefined {
+export function treeWarnings(props: TreeProps): string[] | undefined {
   let lost = 0;
   const visit = (n: TreeNode) => {
     if (n.children?.length) n.children.forEach(visit);
@@ -87,7 +87,7 @@ export function squarify(values: number[], [x, y, w, h]: Box): Box[] {
   return out;
 }
 
-const treeRows = (nodes: Sized[], format: (v: number) => string): (string | number)[][] =>
+export const treeRows = (nodes: Sized[], format: (v: number) => string): (string | number)[][] =>
   nodes.flatMap((n) => [[n.path, format(n.value)], ...treeRows(n.children, format)]);
 
 function buildTreemap(props: TreeProps, ctx: BuildContext): Scene {
@@ -105,7 +105,7 @@ function buildTreemap(props: TreeProps, ctx: BuildContext): Scene {
     if (bw > ctx.metrics.measure(n.node.label) + 12 && bh > ctx.metrics.fontSize + 8) {
       labels.push({ x: x + 5, y: y + 5, text: n.node.label, anchor: 'start', baseline: 'top', kind: 'label', inverted: true });
     }
-    hits.push({ x: x + w / 2, y: y + h / 2, box: [x + 1, y + 1, bw, bh], title: n.path, rows: [{ label: `${Math.round((n.value / total) * 100)}%`, value: format(n.value), color: seriesColor(series) }], datum: n.node });
+    hits.push({ x: x + w / 2, y: y + h / 2, box: [x + 1, y + 1, bw, bh], title: n.path, amount: n.children.length ? undefined : n.value, rows: [{ label: `${Math.round((n.value / total) * 100)}%`, value: format(n.value), color: seriesColor(series) }], datum: n.node });
   };
   const place = (nodes: Sized[], box: Box, series: number | null) => {
     squarify(nodes.map((n) => n.value), box).forEach((cell, i) => {
@@ -155,7 +155,7 @@ function buildSunburst(props: TreeProps, ctx: BuildContext): Scene {
       if (part * r > ctx.metrics.measure(n.node.label) + 10 && band > ctx.metrics.fontSize + 4) {
         labels.push({ x: cx + r * Math.cos(mid), y: cy + r * Math.sin(mid), text: n.node.label, anchor: 'middle', baseline: 'middle', kind: 'label', inverted: true });
       }
-      hits.push({ x: cx + r * Math.cos(mid), y: cy + r * Math.sin(mid), polygon: bandOutline(o, bottom), title: n.path, rows: [{ label: `${Math.round((n.value / total) * 100)}%`, value: format(n.value), color: seriesColor(s) }], datum: n.node });
+      hits.push({ x: cx + r * Math.cos(mid), y: cy + r * Math.sin(mid), polygon: bandOutline(o, bottom), title: n.path, amount: n.children.length ? undefined : n.value, rows: [{ label: `${Math.round((n.value / total) * 100)}%`, value: format(n.value), color: seriesColor(s) }], datum: n.node });
       place(n.children, angle, part, n.value, level + 1, s);
       angle += part;
     });
@@ -190,7 +190,7 @@ function buildIcicle(props: TreeProps, ctx: BuildContext): Scene {
       const box: Box = [x + 0.5, level * h + 0.5, Math.max(0.5, w - 1), Math.max(0.5, h - 1)];
       marks.push({ type: 'rect', x: box[0], y: box[1], w: box[2], h: box[3], radius: Math.min(ctx.metrics.radius / 2, w / 4), fill: seriesColor(s), opacity: Math.max(0.35, 1 - level * 0.16), series: s, pattern: level ? 'none' : 'auto', value: n.value / total, key: n.path });
       if (w > 34 && h > ctx.metrics.fontSize + 4) labels.push({ x: x + 5, y: level * h + h / 2, text: n.node.label, anchor: 'start', baseline: 'middle', kind: 'label', inverted: true, maxWidth: w - 10 });
-      hits.push({ x: x + w / 2, y: level * h + h / 2, box, title: n.path, rows: [{ label: percent(n.value / total), value: format(n.value), color: seriesColor(s) }], datum: n.node });
+      hits.push({ x: x + w / 2, y: level * h + h / 2, box, title: n.path, amount: n.children.length ? undefined : n.value, rows: [{ label: percent(n.value / total), value: format(n.value), color: seriesColor(s) }], datum: n.node });
       place(n.children, x, level + 1, s);
       x += w;
     });
@@ -297,11 +297,11 @@ export interface FlowProps extends CommonProps {
   formatValue?: (v: number) => string;
 }
 
-const validLinks = (data: Link[] | undefined) => (data ?? []).filter((l) => l.value > 0 && l.source !== l.target);
-const linkTable = (links: Link[], format: (v: number) => string) => ({ columns: ['From', 'To', 'Value'], rows: links.map((l) => [l.source, l.target, format(l.value)]) });
+export const validLinks = (data: Link[] | undefined) => (data ?? []).filter((l) => l.value > 0 && l.source !== l.target);
+export const linkTable = (links: Link[], format: (v: number) => string) => ({ columns: ['From', 'To', 'Value'], rows: links.map((l) => [l.source, l.target, format(l.value)]) });
 
 /** Links that can't be drawn, by reason. */
-function linkWarnings(data: Link[] | undefined): string[] {
+export function linkWarnings(data: Link[] | undefined): string[] {
   const all = data ?? [];
   const self = all.filter((l) => l.source === l.target).length;
   const none = all.filter((l) => l.source !== l.target && !(l.value > 0)).length;
@@ -383,7 +383,7 @@ function buildSankey(props: FlowProps, ctx: BuildContext): Scene {
     const top = cubic(x0, y0, x0 + bend, y0, x1 - bend, y1, x1, y1);
     const bottom = cubic(x0, y0 + t, x0 + bend, y0 + t, x1 - bend, y1 + t, x1, y1 + t);
     marks.push({ type: 'band', top, bottom, fill: seriesColor(a.i), opacity: 0.4, series: a.i, key: `${l.source}>${l.target}` });
-    hits.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + t / 2, polygon: bandOutline(top, bottom), title: `${l.source} to ${l.target}`, rows: [{ label: 'Flow', value: format(l.value), color: seriesColor(a.i) }], datum: l });
+    hits.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + t / 2, polygon: bandOutline(top, bottom), title: `${l.source} to ${l.target}`, amount: l.value, rows: [{ label: 'Flow', value: format(l.value), color: seriesColor(a.i) }], datum: l });
   }
   // Between the last two columns, names come from both sides and share the room.
   const room = columns > 1 ? (ctx.width - w) / (columns - 1) - w - 10 : ctx.width - w - 5;
@@ -455,7 +455,7 @@ function buildChord(props: FlowProps, ctx: BuildContext): Scene {
     }
     marks.push({ type: 'polygon', points: outline, fill: seriesColor(a), opacity: 0.4, series: a, key: `${l.source}>${l.target}` });
     const mid = a0 + sweep / 2;
-    hits.push({ x: cx + inner * 0.8 * Math.cos(mid), y: cy + inner * 0.8 * Math.sin(mid), polygon: outline, title: `${l.source} to ${l.target}`, rows: [{ label: 'Flow', value: format(l.value), color: seriesColor(a) }], datum: l });
+    hits.push({ x: cx + inner * 0.8 * Math.cos(mid), y: cy + inner * 0.8 * Math.sin(mid), polygon: outline, title: `${l.source} to ${l.target}`, amount: l.value, rows: [{ label: 'Flow', value: format(l.value), color: seriesColor(a) }], datum: l });
   }
   return { marks, labels, hits, table: linkTable(links, format), summary: describe(props.label, links.length, 'connection', ` between ${names.length} groups`), warnings: linkWarnings(props.data) };
 }
@@ -559,7 +559,7 @@ function buildForce(props: GraphProps, ctx: BuildContext): Scene {
     const r = 3 + Math.sqrt(Math.max(0, node?.value ?? degree[i])) * (node?.value ? 1 : 2);
     marks.push({ type: 'point', x: at[i][0], y: at[i][1], r: Math.min(18, r), fill: seriesColor(g), stroke: 'surface', strokeWidth: 1.5, series: g, value: degree[i] / maxDegree, key: id });
     if (degree[i] >= threshold) wanted.push({ weight: degree[i], label: { x: at[i][0], y: at[i][1] + Math.min(18, r) + 2, text: id, anchor: 'middle', baseline: 'top', kind: 'label', maxWidth: 120 } });
-    return { x: at[i][0], y: at[i][1], radius: Math.min(18, r), title: id, rows: [{ label: 'Links', value: String(degree[i]) }, ...(node?.group ? [{ label: 'Group', value: node.group, color: seriesColor(g) }] : [])], datum: node ?? { id } };
+    return { x: at[i][0], y: at[i][1], radius: Math.min(18, r), title: id, amount: degree[i], rows: [{ label: 'Links', value: String(degree[i]) }, ...(node?.group ? [{ label: 'Group', value: node.group, color: seriesColor(g) }] : [])], datum: node ?? { id } };
   });
   // The best connected nodes keep their names where two would overlap; the rest are in the readout.
   const taken: number[][] = [];

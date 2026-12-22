@@ -1,10 +1,10 @@
 /** Showing a stretch of x: by factor, by sliding, or picked outright. */
 import type { Scene } from '../core/types';
 import type { createCursor } from './cursor';
-import type { Parts } from './dom';
+import type { Speech } from './speech';
 import type { ChartState, Range } from './state';
 
-export function createZoom<P>(chart: ChartState<P>, { live }: Parts, cursor: () => Pick<ReturnType<typeof createCursor>, 'stretch' | 'cast'>) {
+export function createZoom<P>(chart: ChartState<P>, speech: Speech, cursor: () => Pick<ReturnType<typeof createCursor>, 'stretch' | 'cast'>) {
   /** The stretch picked, in positions. */
   let range: Range | null = null;
   const ends = () => {
@@ -18,7 +18,7 @@ export function createZoom<P>(chart: ChartState<P>, { live }: Parts, cursor: () 
     settle = 0;
     const shown = ends();
     // Only the chart being read speaks.
-    if (own) live.textContent = shown ? `Showing ${shown[0]} to ${shown[1]}` : 'Showing everything';
+    if (own) speech.say(shown ? `Showing ${shown[0]} to ${shown[1]}` : 'Showing everything');
     chart.props.onRangeChange?.(shown);
   };
   /** Show a stretch of x, or all of it. `moving`: more changes are on their way. `own`: the reader did it here, not on a linked chart. */

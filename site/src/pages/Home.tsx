@@ -25,7 +25,7 @@ export function Home() {
       <Container>
         <Stack gap="large" className="page">
           <Grid minColumnWidth="22rem" gap="large" className="feature-list">
-            {FEATURED.map((id) => <ChartCard key={id} sample={byId(id)} height={260} linked />)}
+            {FEATURED.map((id) => <ChartCard key={id} sample={byId(id)} height={260} level={2} linked />)}
           </Grid>
           <Section title="One import, plain data" rule>
             <Frameworks name="LineChart" code='<LineChart label="Minutes walked per day" data={days} x="date" y="minutes" target={45} />' />

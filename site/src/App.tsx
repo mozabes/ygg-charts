@@ -62,7 +62,7 @@ function Page({ path }: { path: string }) {
         {link('/guide', 'Guide')}
         <Link href={STORYBOOK} variant="muted">Storybook</Link>
       </Navbar>
-      <Current />
+      <main><Current /></main>
       <SiteFooter
         contained
         brand="ygg-charts"

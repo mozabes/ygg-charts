@@ -97,7 +97,7 @@ function buildBox(props: BoxPlotProps, ctx: BuildContext): Scene {
     marks.push({ type: 'rect', x: cx - w / 2, y: y(t.q3), w, h: Math.max(1, y(t.q1) - y(t.q3)), fill: color, stroke: 'ink', strokeWidth: 1, series: s.index, pattern: 'auto', key: s.name });
     marks.push({ type: 'line', points: [cx - w / 2, y(t.median), cx + w / 2, y(t.median)], width: 2.5, stroke: 'ink' });
     for (const o of t.outliers) marks.push({ type: 'point', x: cx, y: y(o), r: 2.5, symbol: 'ring', stroke: color, series: s.index });
-    return { x: cx, y: y(t.median), box: [cx - w / 2, y(t.high), w, Math.max(4, y(t.low) - y(t.high))], title: s.name, rows: statRows(s, format), datum: s.rows.map((r) => r.datum) };
+    return { x: cx, y: y(t.median), box: [cx - w / 2, y(t.high), w, Math.max(4, y(t.low) - y(t.high))], title: s.name, amount: t.median, rows: statRows(s, format), datum: s.rows.map((r) => r.datum) };
   });
   return trim({ marks, labels: [...frame.labels, ...axis.labels], hits, table: statTable(list, format), summary: describe(props.label, list.length, 'group'), warnings }, frame.plot, props.domain !== undefined);
 }
@@ -122,7 +122,7 @@ function buildViolin(props: DistributionProps, ctx: BuildContext): Scene {
     const t = stats(s);
     marks.push({ type: 'line', points: [cx, frame.y(t.q1), cx, frame.y(t.q3)], width: 5, stroke: 'ink' });
     marks.push({ type: 'point', x: cx, y: frame.y(t.median), r: 2.5, fill: 'surface' });
-    return { x: cx, y: frame.y(t.median), box: [cx - axis.step * 0.42, frame.plot.top, axis.step * 0.84, frame.plot.height], title: s.name, rows: statRows(s, format), datum: s.rows.map((r) => r.datum) };
+    return { x: cx, y: frame.y(t.median), box: [cx - axis.step * 0.42, frame.plot.top, axis.step * 0.84, frame.plot.height], title: s.name, amount: t.median, rows: statRows(s, format), datum: s.rows.map((r) => r.datum) };
   });
   return trim({ marks, labels: [...frame.labels, ...axis.labels], hits, table: statTable(list, format), summary: describe(props.label, list.length, 'group') }, frame.plot, props.domain !== undefined);
 }
@@ -184,7 +184,7 @@ function buildBeeswarm(props: DistributionProps, ctx: BuildContext): Scene {
         dx = (((k * 0.618034) % 1) * 2 - 1) * limit;
       }
       marks.push({ type: 'point', x: cx + dx, y, r, fill: seriesColor(s.index), series: s.index, key: `${s.name}${k}` });
-      hits.push({ x: cx + dx, y, radius: r, title: s.name, rows: [{ label: 'Value', value: format(row.v), color: seriesColor(s.index) }], datum: row.datum });
+      hits.push({ x: cx + dx, y, radius: r, title: s.name, amount: row.v, rows: [{ label: 'Value', value: format(row.v), color: seriesColor(s.index) }], datum: row.datum });
     });
   });
   const scene: Scene = {
@@ -264,7 +264,7 @@ function buildRidgeline(props: DistributionProps, ctx: BuildContext): Scene {
     marks.push({ type: 'line', points: top, width: 1.5, stroke: 'surface' });
     marks.push(axisLine([plot.left, base, plot.right, base]));
     labels.push({ x: plot.left - 8, y: base, text: s.name, anchor: 'end', baseline: 'bottom', kind: 'label', maxWidth: left - 8 });
-    return { x: x(stats(s).median), y: base - step / 2, box: [plot.left, base - step, plot.width, step], title: s.name, rows: statRows({ ...s, index: 0 }, format), datum: s.rows.map((r) => r.datum) };
+    return { x: x(stats(s).median), y: base - step / 2, box: [plot.left, base - step, plot.width, step], title: s.name, amount: stats(s).median, rows: statRows({ ...s, index: 0 }, format), datum: s.rows.map((r) => r.datum) };
   });
   const axis = numberAxisX(plot, x, ctx, props.formatValue);
   return { marks: [...marks, ...axis.marks], labels: [...labels, ...axis.labels], hits, table: statTable(list, format), summary: describe(props.label, list.length, 'distribution', ' on one scale') };

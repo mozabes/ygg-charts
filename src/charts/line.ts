@@ -119,6 +119,9 @@ class SeriesHit implements Hit {
   get rows() {
     return this.present().map((e) => ({ label: e.s.name || 'Value', value: this.source.write(e.point, e.i), color: seriesColor(e.s.index) }));
   }
+  get amount() {
+    return this.present().map((e) => e.point.v!);
+  }
   get datum() {
     const list = this.present();
     return list.length === 1 ? list[0].point.datum : list.map((e) => e.point.datum);

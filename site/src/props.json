@@ -2435,6 +2435,260 @@
     "optional": true,
     "doc": "Panels per row. Default: as many as fit."
    }
+  ],
+  "CirclePacking": [
+   {
+    "name": "data",
+    "type": "TreeNode[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   }
+  ],
+  "ArcDiagram": [
+   {
+    "name": "order",
+    "type": "string[]",
+    "optional": true,
+    "doc": "The names along the line, in order. Default: the order they first appear. The order is what makes the pattern show."
+   },
+   {
+    "name": "data",
+    "type": "Link[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   }
+  ],
+  "HorizonChart": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "One strip per value."
+   },
+   {
+    "name": "bands",
+    "type": "number",
+    "optional": true,
+    "doc": "About how many bands each strip is folded into. Default 3. More bands show finer changes, and take more reading."
+   },
+   {
+    "name": "midpoint",
+    "type": "number",
+    "optional": true,
+    "doc": "Where the two hues meet. Default 0."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   },
+   {
+    "name": "formatX",
+    "type": "(v: unknown) => string",
+    "optional": true,
+    "doc": "How x values are written."
+   }
+  ],
+  "UpSetPlot": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "One row per thing, or per combination with its count."
+   },
+   {
+    "name": "sets",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads the list of sets a row is in. Default `\"sets\"`."
+   },
+   {
+    "name": "value",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads how many things a row stands for. Default: one."
+   },
+   {
+    "name": "limit",
+    "type": "number",
+    "optional": true,
+    "doc": "The most combinations to draw, largest first. Default 12."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   }
+  ],
+  "ScatterMatrix": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "dimensions",
+    "type": "string[]",
+    "optional": false,
+    "doc": "Keys of the numeric columns to compare. Up to about six can be read."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s name."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   }
+  ],
+  "TernaryPlot": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The three numbers of a row can be in any unit; only their shares are drawn."
+   },
+   {
+    "name": "a",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads the part whose corner is at the top. Default `\"a\"`."
+   },
+   {
+    "name": "b",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads the part whose corner is bottom left. Default `\"b\"`."
+   },
+   {
+    "name": "c",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads the part whose corner is bottom right. Default `\"c\"`."
+   },
+   {
+    "name": "series",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Splits the data into one series per value, with a legend."
+   },
+   {
+    "name": "name",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s name."
+   },
+   {
+    "name": "corners",
+    "type": "string[]",
+    "optional": true,
+    "doc": "What the three parts are called. Default: the keys they are read from."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   }
+  ],
+  "VectorField": [
+   {
+    "name": "data",
+    "type": "T[]",
+    "optional": false,
+    "doc": "The rows to plot."
+   },
+   {
+    "name": "x",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s x. A key or a function; default \"x\"."
+   },
+   {
+    "name": "y",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads each row’s y. A key or a function; default \"y\"."
+   },
+   {
+    "name": "u",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads how far each arrow goes to the right. Default `\"u\"`; negative goes left."
+   },
+   {
+    "name": "v",
+    "type": "Accessor<T>",
+    "optional": true,
+    "doc": "Reads how far each arrow goes up. Default `\"v\"`; negative goes down."
+   },
+   {
+    "name": "valueLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "What an arrow's length is, such as \"Wind (m/s)\". Default \"Strength\"."
+   },
+   {
+    "name": "formatValue",
+    "type": "(v: number) => string",
+    "optional": true,
+    "doc": "How values are written on axes, readouts and the table. `format` does the common cases without a function."
+   },
+   {
+    "name": "xLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Title of the x values' axis, with its unit."
+   },
+   {
+    "name": "yLabel",
+    "type": "string",
+    "optional": true,
+    "doc": "Title of the y values' axis, with its unit."
+   }
   ]
  }
 }

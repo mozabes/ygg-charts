@@ -39,6 +39,8 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
 />`
 - **Sparkline** — A tiny trend for a tile or table cell.
   `<Sparkline label="Recent minutes" data={[41, 38, 52, null, 47]} variant="area" />`
+- **HorizonChart** — Many series in little height. Each is folded into bands, darker for further from the middle.
+  `<HorizonChart label="Sea level against the usual" data={[{ date: '2025-03-01', basin: 'Sound', change: -4 }]} x="date" y="change" series="basin" />`
 
 ### Comparison
 - **BarChart** — Single, grouped, stacked or 100%, upright or sideways, with lines and error bars.
@@ -87,6 +89,14 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<MatrixHeatmap label="Footfall" data={[{ x: 'Mon', y: 'Morning', value: 42 }]} values />`
 - **RadarChart** — Several measures as a shape.
   `<RadarChart label="Two harbours" data={scores} series="series" max={10} />`
+- **UpSetPlot** — How sets overlap, past the three a Venn diagram can show.
+  `<UpSetPlot label="What members do" data={[{ sets: ['Walks'], value: 64 }, { sets: ['Walks', 'Swims'], value: 24 }]} value="value" />`
+- **ScatterMatrix** — Every pair of several measures, with how closely each pair goes together.
+  `<ScatterMatrix label="Leaves of three trees" data={[{ kind: 'Oak', length: 6.1, width: 3.9, stalk: 1.1 }]} dimensions={['length', 'width', 'stalk']} series="kind" />`
+- **TernaryPlot** — Three shares that add up to a whole, such as sand, silt and clay.
+  `<TernaryPlot label="What the soil is made of" data={[{ place: 'Hill', sand: 45, silt: 30, clay: 25 }]} a="clay" b="sand" c="silt" series="place" />`
+- **VectorField** — Direction and strength at many places: wind, currents, slopes.
+  `<VectorField label="Wind over the strait" data={[{ east: 0, north: 10, u: 3.2, v: -1.1 }]} x="east" y="north" valueLabel="Wind (m/s)" />`
 
 ### Time
 - **CalendarHeatmap** — One cell per day, shaded by quartile.
@@ -111,6 +121,8 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<WaffleChart label="Where the day goes" data={[{ label: 'Sleep', value: 8 }]} />`
 - **RoseChart** — Petals whose area is the value.
   `<RoseChart label="Storms by month" data={[{ label: 'Jan', value: 61 }]} />`
+- **CirclePacking** — Nested parts as circles inside circles. Shows the grouping best; a Treemap compares sizes better.
+  `<CirclePacking label="Land use" data={[{ label: 'Forest', children: [{ label: 'Pine', value: 420 }, { label: 'Birch', value: 260 }] }]} />`
 
 ### Progress
 - **Gauge** — One value on a dial.
@@ -131,6 +143,8 @@ One line per chart, for whoever (or whichever agent) is building with it. `ygg-c
   `<ForceGraph label="Paths" data={[{ source: 'Mill', target: 'Ford', value: 1 }]} />`
 - **TreeDiagram** — What sits under what: taxonomies, teams, folders.
   `<TreeDiagram label="Kinds of plant" data={[{ label: 'Plants', children: [{ label: 'Mosses' }, { label: 'Ferns' }] }]} />`
+- **ArcDiagram** — Links between names on a line. The order of the names is what shows the pattern.
+  `<ArcDiagram label="Journeys" data={[{ source: 'Bergen', target: 'Oslo', value: 34 }]} order={['Bergen', 'Oslo']} />`
 
 ### Place
 - **MapChart** — Regions shaded by value, from your own GeoJSON.

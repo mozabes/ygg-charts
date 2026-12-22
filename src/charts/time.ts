@@ -93,7 +93,7 @@ function buildCalendar(props: CalendarHeatmapProps, ctx: BuildContext): Scene {
     if (value !== undefined) thresholds.forEach((t, i) => { if (value >= t) level = i + 1; });
     const t = thresholds.length ? level / thresholds.length : 0;
     marks.push({ type: 'rect', x, y, w: cell - gap, h: cell - gap, radius: Math.min(ctx.metrics.radius, (cell - gap) / 4), fill: level ? `ramp:${0.15 + t * 0.85}` : 'grid', value: t, key: date });
-    hits.push({ at: day, x: x + cell / 2, y: y + cell / 2, box: [x, y, cell - gap, cell - gap], title: `${WEEKDAYS[weekday(day)]} ${formatDate(date, true)}`, rows: [{ label: 'Value', value: value === undefined ? 'none' : format(value) }], datum: { date, value: value ?? null } });
+    hits.push({ at: day, x: x + cell / 2, y: y + cell / 2, box: [x, y, cell - gap, cell - gap], title: `${WEEKDAYS[weekday(day)]} ${formatDate(date, true)}`, amount: value, rows: [{ label: 'Value', value: value === undefined ? 'none' : format(value) }], datum: { date, value: value ?? null } });
     if (value !== undefined) rows.push([date, format(value)]);
     if (date.endsWith('-01') || day === span.start) {
       const text = MONTHS[+date.slice(5, 7) - 1];
@@ -181,7 +181,7 @@ function buildMatrix(props: MatrixProps, ctx: BuildContext): Scene {
       if (props.values && cell && ctx.metrics.measure(format(cell.v)) + 8 < w && h > ctx.metrics.fontSize + 4) {
         labels.push({ x: x + w / 2 - 1, y: y + h / 2 - 1, text: format(cell.v), anchor: 'middle', baseline: 'middle', kind: 'value', inverted: true });
       }
-      hits.push({ x: x + w / 2, y: y + h / 2, box: [x, y, w - 2, h - 2], title: `${xName}, ${yName}`, rows: [{ label: 'Value', value: cell ? format(cell.v) : 'none' }], datum: cell?.datum });
+      hits.push({ x: x + w / 2, y: y + h / 2, box: [x, y, w - 2, h - 2], title: `${xName}, ${yName}`, amount: cell?.v, rows: [{ label: 'Value', value: cell ? format(cell.v) : 'none' }], datum: cell?.datum });
     });
   });
   return {
@@ -319,7 +319,7 @@ function buildCandlestick(props: CandlestickProps, ctx: BuildContext): Scene {
     marks.push({ type: 'line', points: [cx, frame.y(r.h), cx, frame.y(r.l)], width: 1, stroke: color, key: `${r.at}w` });
     // Rising candles are hollow, so direction never rests on colour alone.
     marks.push({ type: 'rect', x: cx - w / 2, y: top, w, h: Math.max(1, frame.y(Math.min(r.o, r.c)) - top), fill: up ? 'surface' : color, stroke: color, strokeWidth: 1.25, key: `${r.at}` });
-    return { x: cx, y: top, at: r.at, title: x.format(r.at), rows: [{ label: 'Open', value: format(r.o) }, { label: 'High', value: format(r.h) }, { label: 'Low', value: format(r.l) }, { label: 'Close', value: format(r.c), color }], datum: r.datum };
+    return { x: cx, y: top, at: r.at, title: x.format(r.at), amount: r.c, rows: [{ label: 'Open', value: format(r.o) }, { label: 'High', value: format(r.h) }, { label: 'Low', value: format(r.l) }, { label: 'Close', value: format(r.c), color }], datum: r.datum };
   });
   marks.push(...notes.over);
   return trim(

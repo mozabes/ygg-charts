@@ -107,3 +107,6 @@ body {
 .page {
   padding-block: var(--ygg-spacing-medium);
 }
+
+/* The warning colour is too pale on this paper. */
+.no-gpu { --ygg-tint-warning-foreground: var(--iron); }

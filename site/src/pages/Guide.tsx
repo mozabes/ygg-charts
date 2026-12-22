@@ -71,11 +71,12 @@ export function Guide() {
             <List items={[
               'label is required: it names the chart.',
               'A summary sentence and a data table are always present. table="details" or "visible" shows the table to everyone.',
-              'Tab to a plot, then use the arrow keys, Home, End, Enter and Escape. Each move is announced.',
+              'Tab to a plot and read it with the arrow keys. Each reading is announced with its place, like 3 of 12.',
+              'H and L go to the highest and lowest, S repeats the summary, Page Up and Page Down change panel, and ? lists the keys.',
               '3D charts turn with a drag, or Shift and the arrow keys.',
               'Motion stops when the system asks for reduced motion.',
             ]} />
-            <Text size="small" tone="muted">Not yet tested with a screen reader.</Text>
+            <Text size="small" tone="muted">What is announced is tested, but nobody has used it with a real screen reader yet.</Text>
           </Section>
           <Section title="Layers" rule>
             <Prose>

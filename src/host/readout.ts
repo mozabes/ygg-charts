@@ -1,11 +1,11 @@
-/** The readout: guides, the ring on the mark, the tooltip, and what a screen reader hears. */
+/** The readout: guides, the ring on the mark and the tooltip. `speech` says it aloud. */
 import type { Hit } from '../core/types';
 import type { ChartState } from './state';
 import { el, type Parts } from './dom';
 
-/** Returns a function that shows the readout for one hit (-1 hides it). `instead` replaces what it says. */
-export function createReadout<P>(chart: ChartState<P>, { guideX, guideY, ring, tip, live }: Parts) {
-  return (index: number, announce: boolean, instead?: Hit) => {
+/** Returns a function that shows the readout for one hit (-1 hides it). `instead` replaces what it shows. */
+export function createReadout<P>(chart: ChartState<P>, { guideX, guideY, ring, tip }: Parts) {
+  return (index: number, instead?: Hit) => {
     const { scene, theme, width, height } = chart;
     const active = scene && index >= 0 && index < scene.hits.length ? index : -1;
     chart.active = active;
@@ -48,6 +48,5 @@ export function createReadout<P>(chart: ChartState<P>, { guideX, guideY, ring, t
     const left = hit.x + 12 + w > width ? hit.x - 12 - w : hit.x + 12;
     tip.style.left = `${Math.max(0, Math.min(width - w, left))}px`;
     tip.style.top = `${Math.max(0, Math.min(height - h, hit.y - h / 2))}px`;
-    if (announce) live.textContent = [title, ...hit.rows.map((r) => `${r.label} ${r.value}`)].join(', ');
   };
 }

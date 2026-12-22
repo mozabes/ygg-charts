@@ -107,6 +107,9 @@ describe('large data', () => {
     ['CumulativePlot', { group: 'g' }],
     ['IcicleChart', {}],
     ['TreeDiagram', {}],
+    ['CirclePacking', {}],
+    ['HorizonChart', { series: 'g' }],
+    ['ScatterMatrix', { dimensions: ['x', 'y', 'value'] }],
   ];
   it.each(cases)('%s %o builds 100k points without overflowing or stalling', (chart, extra) => {
     const def = charts[chart as keyof typeof charts] as unknown as { build: (p: unknown, c: BuildContext) => Scene };

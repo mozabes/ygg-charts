@@ -187,7 +187,7 @@ function buildInterval(props: IntervalProps, ctx: BuildContext): Scene {
     for (const end of [row.lo, row.hi]) marks.push({ type: 'line', points: [x(end), y - cap, x(end), y + cap], width: 1.75, stroke: seriesColor(0) });
     if (crosses) marks.push({ type: 'point', x: x(row.v), y, r, fill: 'surface' }, { type: 'point', x: x(row.v), y, r, symbol: 'ring', stroke: seriesColor(0), series: 0, key: `p${i}` });
     else marks.push({ type: 'point', x: x(row.v), y, r, fill: seriesColor(0), series: 0, key: `p${i}` });
-    return { x: x(row.v), y, box: [plot.left, y - step / 2, plot.width, step], title: row.name, rows: [{ label: 'Value', value: format(row.v), color: seriesColor(0) }, { label: 'Range', value: `${format(row.lo)} to ${format(row.hi)}` }], datum: row.datum };
+    return { x: x(row.v), y, box: [plot.left, y - step / 2, plot.width, step], title: row.name, amount: row.v, rows: [{ label: 'Value', value: format(row.v), color: seriesColor(0) }, { label: 'Range', value: `${format(row.lo)} to ${format(row.hi)}` }], datum: row.datum };
   });
   return {
     marks,

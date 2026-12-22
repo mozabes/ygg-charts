@@ -116,7 +116,7 @@ export function Theming() {
           </Grid>
 
           <Section title="Mark and plot fill shaders" rule lede="A mark shader decides how bars, slices and areas are filled. A plot shader runs over the finished picture. Pick one to see it, then edit its code.">
-            {gpu === false && <Alert variant="warning">This browser has no WebGPU, so these charts are drawn on Canvas 2D and ignore shaders.</Alert>}
+            {gpu === false && <Alert variant="warning" className="no-gpu">This browser has no WebGPU, so these charts are drawn on Canvas 2D and ignore shaders.</Alert>}
             <Grid minColumnWidth="24rem" gap="large">
               <Stack gap="medium">
                 <Grid minColumnWidth="13rem" gap="medium">

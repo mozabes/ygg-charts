@@ -51,15 +51,20 @@ export function createTable({ tableHost }: Parts) {
       table.append(el('caption', undefined, label));
       const head = table.createTHead().insertRow();
       for (const column of next.table.columns) {
-        const th = el('th', undefined, column);
-        th.scope = 'col';
-        head.append(th);
+        // A grid's corner heads nothing, so it isn't a header.
+        const cell = el(column ? 'th' : 'td', undefined, column);
+        if (column) cell.setAttribute('scope', 'col');
+        head.append(cell);
       }
       const body = table.createTBody();
       // A very large table would stall the page; say so instead of silently cutting it.
       for (const row of shown) {
         const tr = body.insertRow();
-        for (const value of row) tr.insertCell().textContent = String(value);
+        row.forEach((value, i) => {
+          const cell = el(i ? 'td' : 'th', undefined, String(value));
+          if (!i) cell.setAttribute('scope', 'row');
+          tr.append(cell);
+        });
       }
       if (count > limit) {
         const cell = body.insertRow().insertCell();

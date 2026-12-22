@@ -165,7 +165,7 @@ function buildBullet(props: BulletProps, ctx: BuildContext): Scene {
       y: top + h / 2,
       box: [left, top, ctx.width - 8 - left, h],
       title: r.label,
-      rows: [{ label: 'Value', value: format(r.value), color: seriesColor(0) }, ...(r.target === undefined ? [] : [{ label: 'Target', value: format(r.target) }])],
+      amount: r.value, rows: [{ label: 'Value', value: format(r.value), color: seriesColor(0) }, ...(r.target === undefined ? [] : [{ label: 'Target', value: format(r.target) }])],
       datum: r,
     };
   });

@@ -9,3 +9,4 @@ export const AreaChart: StoryObj = chartStory('area-chart');
 export const Streamgraph: StoryObj = chartStory('streamgraph');
 export const LayerChart: StoryObj = chartStory('layer-chart');
 export const Sparkline: StoryObj = chartStory('sparkline');
+export const HorizonChart: StoryObj = chartStory('horizon-chart');

@@ -62,12 +62,22 @@ const REQUIRED: Record<ChartName, Field[]> = {
   TreeDiagram: [],
   // Each layer is checked as the chart it is.
   LayerChart: [],
+  CirclePacking: [],
+  ArcDiagram: link,
+  HorizonChart: xy,
+  // Its rows hold lists; checked on their own below.
+  UpSetPlot: [],
+  ScatterMatrix: [],
+  TernaryPlot: [['a', 'a', 'number'], ['b', 'b', 'number'], ['c', 'c', 'number']],
+  VectorField: [['x', 'x', 'number'], ['y', 'y', 'number'], ['u', 'u', 'number'], ['v', 'v', 'number']],
   MapChart: [['region', 'id', 'text'], ['value', 'value', 'number']],
   PointCloud: [['x', 'x', 'number'], ['y', 'y', 'number'], ['z', 'z', 'number']],
 };
 
 /** Optional columns that hold numbers. The rest hold names. */
 const NUMBERS = new Set(['low', 'high', 'size']);
+/** Charts whose rows hold rows. */
+const TREES = new Set(['Treemap', 'Sunburst', 'IcicleChart', 'TreeDiagram', 'CirclePacking']);
 /** Charts whose rows may be bare numbers. */
 const BARE = new Set(['Histogram', 'Sparkline']);
 
@@ -148,7 +158,7 @@ export function checkRows(chart: ChartName, props: Record<string, unknown>, type
     return;
   }
   if (!rows.length) return;
-  if (chart === 'Treemap' || chart === 'Sunburst' || chart === 'IcicleChart' || chart === 'TreeDiagram') return checkTree(rows, 'data', report, chart !== 'TreeDiagram');
+  if (TREES.has(chart)) return checkTree(rows, 'data', report, chart !== 'TreeDiagram');
   if (chart === 'SurfacePlot') {
     const wide = Array.isArray(rows[0]) ? rows[0].length : 0;
     if (!rows.every((r) => Array.isArray(r) && r.length === wide && r.every((v) => v === null || (typeof v === 'number' && Number.isFinite(v))))) report.errors.push('`data` must be rows of numbers, all the same length. Use null for a hole.');
@@ -165,6 +175,14 @@ export function checkRows(chart: ChartName, props: Record<string, unknown>, type
     return;
   }
   const seen = new Set<string>();
+  if (chart === 'UpSetPlot') {
+    seen.add('sets');
+    const read = accessor<any>(props.sets as string, 'sets');
+    if (rows.every((d, i) => read(d, i) === undefined)) {
+      report.errors.push(`\`sets\`${props.sets === undefined ? ' (not set)' : ''} reads "${String(props.sets ?? 'sets')}", but no row has it. It holds the list of sets a row is in, such as ["Swims", "Cycles"].`);
+      return;
+    }
+  }
   for (const [prop, key, kind] of REQUIRED[chart]) {
     const given = prop ? props[prop] : undefined;
     if (prop) seen.add(prop);

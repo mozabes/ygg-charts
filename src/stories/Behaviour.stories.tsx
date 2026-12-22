@@ -26,13 +26,73 @@ export const KeyboardAndSelect: Story = {
     const live = root.querySelector('[aria-live]')!;
     plot.focus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(live.textContent).toBe('Oak, Value 12');
+    expect(live.textContent).toBe('Oak, Value 12. 1 of 3');
     await userEvent.keyboard('{ArrowRight}{Enter}');
     expect(select.mock.calls.at(-1)![0]).toEqual({ x: 'Elm', y: 30 });
     await userEvent.keyboard('{End}');
-    expect(live.textContent).toBe('Ash, Value 21');
+    expect(live.textContent).toBe('Ash, Value 21. 3 of 3');
     await userEvent.keyboard('{Escape}');
     expect(root.querySelector<HTMLElement>('.yggc-tip')!.hidden).toBe(true);
+  },
+};
+
+const twoSeries = [
+  { day: '2025-03-01', temp: 4, town: 'Hill' },
+  { day: '2025-03-02', temp: 9, town: 'Hill' },
+  { day: '2025-03-01', temp: 6, town: 'Shore' },
+  { day: '2025-03-02', temp: 2, town: 'Shore' },
+];
+
+/** What a screen reader is told, key by key. */
+export const Spoken: Story = {
+  render: () => (
+    <>
+      <BarChart label="Trees" data={bars} table="visible" />
+      <LineChart label="Temperature" data={twoSeries} x="day" y="temp" series="town" />
+      <LineChart label="Temperature by town" data={twoSeries} x="day" y="temp" facet="town" zoom />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await drawn(canvasElement);
+    const [trees, lines, towns] = [...canvasElement.querySelectorAll<HTMLElement>('.yggc')].map((root) => {
+      const plot = root.querySelector<HTMLElement>('.yggc-plot')!;
+      const said = async (keys: string) => {
+        plot.focus();
+        await userEvent.keyboard(keys);
+        return root.querySelector('[aria-live]')!.textContent;
+      };
+      return { root, plot, said };
+    });
+    // Anything else and a screen reader keeps the arrow keys to itself.
+    expect(trees.plot.getAttribute('role')).toBe('application');
+    const described = trees.plot.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent);
+    expect(described[0]).toBe('Trees. 3 bar groups.');
+    expect(described[1]).toContain('question mark');
+    expect([...trees.root.querySelectorAll('tbody th[scope=row]')].map((c) => c.textContent)).toEqual(['Oak', 'Elm', 'Ash']);
+
+    expect(await trees.said('h')).toBe('Highest. Elm, Value 30. 2 of 3');
+    expect(await trees.said('l')).toBe('Lowest. Oak, Value 12. 1 of 3');
+    expect(await trees.said('{ArrowLeft}')).toBe('Start. Oak, Value 12. 1 of 3');
+    // The same words again have to be a change, or they aren't spoken.
+    const once = await trees.said('{ArrowLeft}');
+    expect(await trees.said('{ArrowLeft}')).not.toBe(once);
+    expect(await trees.said('{End}{ArrowRight}')).toBe('End. Ash, Value 21. 3 of 3');
+    expect(await trees.said('s')).toBe(described[0]);
+    const help = await trees.said('?');
+    expect(help).toContain('highest and lowest');
+    expect(help).not.toMatch(/zoom|panel|Shift|Enter/);
+    const before = await trees.said('{ArrowRight}');
+    expect(await trees.said('{Control>}h{/Control}')).toBe(before);
+
+    // One reading of several series says which of them it is.
+    expect(await lines.said('h')).toMatch(/^Highest\. .*Mar.*, Hill 9\. 2 of 2$/);
+    expect(await lines.said('l')).toMatch(/^Lowest\. .*Mar.*, Shore 2\. 2 of 2$/);
+
+    expect(await towns.said('{PageDown}')).toMatch(/^Hill, .* 4\. 1 of 2$/);
+    expect(await towns.said('{ArrowRight}')).not.toContain('Hill,');
+    expect(await towns.said('{PageDown}')).toMatch(/^Shore, .* 6\. 1 of 2$/);
+    expect(await towns.said('{PageDown}')).toMatch(/^Last panel\. /);
+    expect(await towns.said('?')).toContain('another panel');
   },
 };
 

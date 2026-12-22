@@ -7,7 +7,7 @@ import { annotate, annotatedValues, type AnnotationProps } from './annotate';
 import { faceted } from './facet';
 import { describe, groups, seriesColor, seriesLegend, trim, xScale, xValues, type AxisLabelProps, type FacetProps, type ZoomProps } from './shared';
 
-const SYMBOLS: PointSymbol[] = ['circle', 'ring', 'diamond', 'triangle', 'square', 'cross', 'circle', 'ring'];
+export const SYMBOLS: PointSymbol[] = ['circle', 'ring', 'diamond', 'triangle', 'square', 'cross', 'circle', 'ring'];
 
 export interface ScatterProps<T = any> extends CommonProps, AxisLabelProps, ZoomProps, AnnotationProps, FacetProps<T> {
   data: T[];
@@ -110,6 +110,7 @@ function buildScatter(props: ScatterProps, ctx: BuildContext): Scene {
       radius: r,
       at: p.at,
       title: p.name || p.set.name || x.format(p.at),
+      amount: p.v,
       rows: [
         { label: xName, value: x.format(p.at) },
         { label: ctx.frame ? p.set.name || 'Value' : yName, color: ctx.frame || sets.length > 1 ? seriesColor(s) : undefined, value: format(p.v) + (p.low !== null && p.high !== null ? ` (${format(p.low)} to ${format(p.high)})` : '') },
@@ -236,7 +237,7 @@ function buildHexbin(props: HexbinProps, ctx: BuildContext): Scene {
     });
     const t = c.count / max;
     marks.push({ type: 'polygon', points: outline, fill: `ramp:${0.12 + t * 0.88}`, value: t, key: `${c.cx},${c.cy}` });
-    return { x: c.cx, y: c.cy, polygon: outline, radius: r, title: `x ${format(x.invert(c.cx))}, y ${format(frame.y.invert(c.cy))}`, rows: [{ label: 'Points', value: String(c.count) }], datum: c };
+    return { x: c.cx, y: c.cy, polygon: outline, radius: r, title: `x ${format(x.invert(c.cx))}, y ${format(frame.y.invert(c.cy))}`, amount: c.count, rows: [{ label: 'Points', value: String(c.count) }], datum: c };
   });
   return {
     marks,

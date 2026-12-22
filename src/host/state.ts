@@ -20,4 +20,4 @@ export interface ChartState<P> {
   flush(): void;
 }
 
-export type Show = (index: number, announce: boolean, instead?: Hit) => void;
+export type Show = (index: number, instead?: Hit) => void;

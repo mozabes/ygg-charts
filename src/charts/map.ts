@@ -165,7 +165,7 @@ function buildMap(props: MapProps, ctx: BuildContext): Scene {
       const xs = extent(rings[0].filter((_, n) => n % 2 === 0))!;
       const ys = extent(rings[0].filter((_, n) => n % 2 === 1))!;
       const middle = inside(outline, (ys[0] + ys[1]) / 2) ?? [(xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2, 0];
-      hits.push({ x: middle[0], y: middle[1], polygon: outline, title, rows: readout, datum: row?.datum ?? { region: region.key } });
+      hits.push({ x: middle[0], y: middle[1], polygon: outline, title, amount: row?.v, rows: readout, datum: row?.datum ?? { region: region.key } });
       if (props.names && middle[2] > ctx.metrics.measure(title) + 10 && ys[1] - ys[0] > ctx.metrics.fontSize + 8) labels.push({ x: middle[0], y: middle[1], text: title, anchor: 'middle', baseline: 'middle', kind: 'label', inverted: true });
     });
   });

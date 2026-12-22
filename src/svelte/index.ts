@@ -12,6 +12,13 @@ import { funnelDef, marimekkoDef, waffleDef, divergingDef } from '../charts/part
 import { bumpDef, intervalDef } from '../charts/rank';
 import { mapDef } from '../charts/map';
 import { layerDef } from '../charts/layers';
+import { packDef } from '../charts/pack';
+import { arcDef } from '../charts/arcs';
+import { horizonDef } from '../charts/horizon';
+import { upsetDef } from '../charts/upset';
+import { splomDef } from '../charts/splom';
+import { ternaryDef } from '../charts/ternary';
+import { fieldDef } from '../charts/field';
 import { createChart } from './createChart';
 
 export { createChart, type ChartAction } from './createChart';
@@ -110,3 +117,17 @@ export const treeDiagram = /* @__PURE__ */ createChart(treeDef);
 export const mapChart = /* @__PURE__ */ createChart(mapDef);
 
 export const layerChart = /* @__PURE__ */ createChart(layerDef);
+/** Nested parts as circles inside circles. */
+export const circlePacking = /* @__PURE__ */ createChart(packDef);
+/** Links between names on a line. */
+export const arcDiagram = /* @__PURE__ */ createChart(arcDef);
+/** Many series, each folded into a thin strip. */
+export const horizonChart = /* @__PURE__ */ createChart(horizonDef);
+/** How sets overlap, past what a Venn diagram can show. */
+export const upSetPlot = /* @__PURE__ */ createChart(upsetDef);
+/** Every pair of several measures as a small scatter. */
+export const scatterMatrix = /* @__PURE__ */ createChart(splomDef);
+/** Three shares that add up to a whole. */
+export const ternaryPlot = /* @__PURE__ */ createChart(ternaryDef);
+/** Direction and strength at many places. */
+export const vectorField = /* @__PURE__ */ createChart(fieldDef);

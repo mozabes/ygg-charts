@@ -234,6 +234,10 @@
   border-bottom: 1px solid var(--_rule);
   font-variant-numeric: tabular-nums;
 }
+/* The first cell names its row. It looks like the others. */
+.yggc-table tbody th {
+  font-weight: inherit;
+}
 @media (forced-colors: active) {
   .yggc-key {
     forced-color-adjust: none;

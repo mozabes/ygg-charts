@@ -33,6 +33,8 @@ export interface Hit {
   radius?: number;
   /** Where areas overlap, the one with the larger depth is on top. Without it, the later one is. */
   depth?: number;
+  /** The number this is about, for finding the highest and lowest. One per row where a hit covers several series. */
+  amount?: number | number[];
   /** Position along x: a day number, a number or a category's index. Linked charts find each other's place by it. */
   at?: number;
   datum?: unknown;

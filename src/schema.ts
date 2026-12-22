@@ -51,4 +51,11 @@ export const chartProps: Record<string, Record<string, PropType>> = {
   TreeDiagram: { data: 'rows' },
   MapChart: { data: 'rows', shapes: 'shapes', region: 'accessor', value: 'accessor', shapeKey: 'string', shapeName: 'string', projection: ['equal-area','mercator','flat'], names: 'boolean', levels: 'number', formatValue: 'function' },
   LayerChart: { layers: 'layers', data: 'rows', x: 'accessor', rightLabel: 'string', yDomain: 'pair', yScale: ['linear','log'], rightScale: ['linear','log'], horizontal: 'boolean', rightDomain: 'pair', formatValue: 'function', formatX: 'function', xLabel: 'string', yLabel: 'string', zoom: 'boolean', onRangeChange: 'function', annotations: 'annotations', facet: 'accessor', columns: 'number' },
+  CirclePacking: { data: 'rows', formatValue: 'function' },
+  ArcDiagram: { order: 'strings', data: 'rows', formatValue: 'function' },
+  HorizonChart: { data: 'rows', x: 'accessor', y: 'accessor', series: 'accessor', bands: 'number', midpoint: 'number', formatValue: 'function', formatX: 'function' },
+  UpSetPlot: { data: 'rows', sets: 'accessor', value: 'accessor', limit: 'number', formatValue: 'function' },
+  ScatterMatrix: { data: 'rows', dimensions: 'strings', series: 'accessor', name: 'accessor', formatValue: 'function' },
+  TernaryPlot: { data: 'rows', a: 'accessor', b: 'accessor', c: 'accessor', series: 'accessor', name: 'accessor', corners: 'strings', formatValue: 'function' },
+  VectorField: { data: 'rows', x: 'accessor', y: 'accessor', u: 'accessor', v: 'accessor', valueLabel: 'string', formatValue: 'function', xLabel: 'string', yLabel: 'string' },
 };

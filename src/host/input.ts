@@ -3,11 +3,12 @@ import type { View3d } from '../core/types';
 import type { createCursor } from './cursor';
 import type { Parts } from './dom';
 import { createLocator } from './locate';
+import type { Speech } from './speech';
 import type { ChartState } from './state';
 import type { Zoom } from './zoom';
 
 /** `view` is given for a chart that turns. The returned function sets whether the wheel is listened to. */
-export function listen<P>(chart: ChartState<P>, { plot, brush, reset }: Parts, cursor: ReturnType<typeof createCursor>, zoom: Zoom, view: View3d | null) {
+export function listen<P>(chart: ChartState<P>, { plot, brush, reset }: Parts, cursor: ReturnType<typeof createCursor>, zoom: Zoom, speech: Speech, view: View3d | null) {
   const locate = createLocator();
   const select = (index: number) => {
     const hit = chart.scene!.hits[index];
@@ -75,7 +76,7 @@ export function listen<P>(chart: ChartState<P>, { plot, brush, reset }: Parts, c
       if (fingers.size === 2) {
         endPick();
         picked = true;
-        cursor.point(-1, false);
+        cursor.point(-1);
         plot.setPointerCapture(event.pointerId);
         return;
       }
@@ -127,12 +128,12 @@ export function listen<P>(chart: ChartState<P>, { plot, brush, reset }: Parts, c
         brush.hidden = false;
         brush.style.left = `${Math.min(picking.from, picking.to)}px`;
         brush.style.width = `${Math.abs(picking.to - picking.from)}px`;
-        cursor.point(-1, false);
+        cursor.point(-1);
         return;
       }
       brush.hidden = true;
     }
-    cursor.point(locate(chart.scene, ...position(event)), false);
+    cursor.point(locate(chart.scene, ...position(event)));
   });
   plot.addEventListener('pointerleave', cursor.away);
   plot.addEventListener('click', (event) => {
@@ -142,10 +143,13 @@ export function listen<P>(chart: ChartState<P>, { plot, brush, reset }: Parts, c
       return;
     }
     const index = locate(chart.scene, ...position(event));
-    cursor.point(index, false);
+    cursor.point(index);
     if (index >= 0) select(index);
   });
-  plot.addEventListener('blur', cursor.away);
+  plot.addEventListener('blur', () => {
+    cursor.away();
+    speech.left();
+  });
   plot.addEventListener('keydown', (event) => {
     if (event.target !== plot) return;
     if (zoom.enabled && !event.ctrlKey && !event.metaKey && !event.altKey && '+=-0'.includes(event.key)) {
@@ -163,27 +167,51 @@ export function listen<P>(chart: ChartState<P>, { plot, brush, reset }: Parts, c
       return;
     }
     const { scene, active } = chart;
-    if (!scene?.hits.length) return;
+    // With Ctrl, Alt or the system key it is the browser's shortcut, not the chart's.
+    if (!scene?.hits.length || event.ctrlKey || event.metaKey || event.altKey) return;
     const n = scene.hits.length;
-    const stepX = scene.stepX ?? 1;
-    const stepY = scene.stepY ?? 1;
-    let next: number;
-    if (event.key === 'ArrowRight') next = active < 0 ? 0 : active + stepX;
-    else if (event.key === 'ArrowLeft') next = active < 0 ? n - 1 : active - stepX;
-    else if (event.key === 'ArrowDown') next = active < 0 ? 0 : active + stepY;
-    else if (event.key === 'ArrowUp') next = active < 0 ? n - 1 : active - stepY;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = n - 1;
-    else if (event.key === 'Escape') {
-      cursor.point(-1, false);
-      return;
-    } else if ((event.key === 'Enter' || event.key === ' ') && active >= 0) {
-      event.preventDefault();
-      select(active);
-      return;
-    } else return;
+    const go = (index: number, lead?: string, row?: number) => {
+      cursor.point(index);
+      speech.read(index, lead, row);
+    };
+    const step = (by: number) => {
+      const next = active + by;
+      if (active < 0) go(by > 0 ? 0 : n - 1);
+      else if (next < 0) go(active, 'Start');
+      else if (next >= n) go(active, 'End');
+      else go(next);
+    };
+    const panel = (by: number) => {
+      const { panels = [] } = scene;
+      const now = panels.findIndex((p) => active >= p.from && active < p.to);
+      // One with nothing in it has nothing to read.
+      for (let i = now < 0 ? (by > 0 ? 0 : panels.length - 1) : now + by; panels[i]; i += by) if (panels[i].to > panels[i].from) return go(panels[i].from);
+      if (now >= 0) go(active, by > 0 ? 'Last panel' : 'First panel');
+    };
+    const extreme = (high: boolean) => {
+      const found = speech.extreme(high);
+      if (found) go(found.index, high ? 'Highest' : 'Lowest', found.row);
+      else speech.say('Nothing to rank in this chart.');
+    };
+    const keys: Record<string, () => void> = {
+      ArrowRight: () => step(scene.stepX ?? 1),
+      ArrowLeft: () => step(-(scene.stepX ?? 1)),
+      ArrowDown: () => step(scene.stepY ?? 1),
+      ArrowUp: () => step(-(scene.stepY ?? 1)),
+      Home: () => go(0),
+      End: () => go(n - 1),
+      h: () => extreme(true),
+      l: () => extreme(false),
+      s: speech.summary,
+      '?': speech.help,
+    };
+    if (scene.panels) Object.assign(keys, { PageDown: () => panel(1), PageUp: () => panel(-1) });
+    if (active >= 0) keys.Enter = keys[' '] = () => select(active);
+    if (event.key === 'Escape') return cursor.point(-1);
+    const act = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    if (!act) return;
     event.preventDefault();
-    cursor.point(next < 0 || next >= n ? active : next, true);
+    act();
   });
 
   function turn(yaw: number, pitch: number) {

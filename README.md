@@ -1,6 +1,6 @@
 # ygg-charts
 
-Charts drawn with WebGPU, with a Canvas 2D fallback. 47 chart types, no dependencies, and wrappers
+Charts drawn with WebGPU, with a Canvas 2D fallback. 54 chart types, no dependencies, and wrappers
 for React, Vue, Solid and Svelte. Themed with CSS variables and, if you want, your own WGSL.
 
 **Site:** https://ygg-charts.mikeobrien.io/ · **Storybook:** https://ygg-charts.mikeobrien.io/storybook/
@@ -46,14 +46,14 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 
 | Family | Charts |
 |---|---|
-| Trends | LineChart, AreaChart, Streamgraph, LayerChart, Sparkline |
+| Trends | LineChart, AreaChart, Streamgraph, LayerChart, HorizonChart, Sparkline |
 | Comparison | BarChart, LollipopChart, DumbbellChart, SlopeChart, BumpChart, DivergingBar, Waterfall |
 | Distribution | Histogram, DensityPlot, BoxPlot, ViolinPlot, Beeswarm, RidgelinePlot, CumulativePlot, IntervalPlot |
-| Relationship | ScatterChart, Hexbin, ContourPlot, ParallelCoordinates, MatrixHeatmap, RadarChart |
+| Relationship | ScatterChart, Hexbin, ContourPlot, ParallelCoordinates, MatrixHeatmap, RadarChart, ScatterMatrix, TernaryPlot, UpSetPlot, VectorField |
 | Time | CalendarHeatmap, Timeline, Candlestick |
-| Parts | DonutChart, Treemap, Sunburst, IcicleChart, MarimekkoChart, WaffleChart, RoseChart |
+| Parts | DonutChart, Treemap, Sunburst, IcicleChart, CirclePacking, MarimekkoChart, WaffleChart, RoseChart |
 | Progress | Gauge, ProgressRings, BulletChart, FunnelChart |
-| Flow | Sankey, ChordDiagram, ForceGraph, TreeDiagram |
+| Flow | Sankey, ChordDiagram, ForceGraph, ArcDiagram, TreeDiagram |
 | Place | MapChart |
 | 3D | SurfacePlot, PointCloud |
 
@@ -103,9 +103,26 @@ animate, and the data table lists the first 500 rows.
 ## Accessibility
 
 `label` is required. Each chart also has a summary sentence, a data table (`table="hidden"`,
-`"details"` or `"visible"`), and a keyboard readout: arrows, Home, End, Enter and Escape;
-Shift+arrows turns the 3D charts; +, − and 0 zoom a chart with `zoom`. Series get patterns or symbols as well as colour, and motion stops
-under reduced-motion. It has not yet been tested with a screen reader.
+`"details"` or `"visible"`), and a keyboard readout. Series get patterns or symbols as well as colour, and motion stops
+under reduced-motion.
+
+With a screen reader, a chart says its label, its summary and which keys read it. Every reading ends with its
+place ("3 of 12"):
+
+| Key | Reads |
+|---|---|
+| Arrows | The next or previous value; along both sides of a grid |
+| Home, End | The first, the last |
+| H, L | The highest, the lowest, and which series it belongs to |
+| Page Up, Page Down | Another panel, in small multiples |
+| S | The summary again |
+| ? | The keys this chart has |
+| Enter, Escape | Choose this one (`onSelect`); close the readout |
+| +, −, 0 | Zoom in, out and all the way out, with `zoom` |
+| Shift+arrows | Turn a 3D chart |
+
+On a phone, where there are no keys, the data table is the way to read the values. What is announced is
+covered by tests, but nobody has used it with a real screen reader yet.
 
 ## Develop
 

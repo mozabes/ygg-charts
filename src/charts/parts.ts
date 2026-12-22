@@ -61,6 +61,7 @@ function buildFunnel(props: FunnelProps, ctx: BuildContext): Scene {
       y: y + h / 2,
       box: [left, y, widest, h],
       title: r.name,
+      amount: r.v,
       rows: [
         { label: 'Count', value: format(r.v), color: seriesColor(0) },
         ...(i && first ? [{ label: `Of ${rows[0].name}`, value: percent(r.v / first) }] : []),
@@ -175,7 +176,7 @@ function buildMarimekko(props: MarimekkoProps, ctx: BuildContext): Scene {
         y: y + h / 2,
         box,
         title: `${row.name}, ${name}`,
-        rows: [{ label: 'Value', value: format(cell.v), color: seriesColor(s) }, { label: `Of ${row.name}`, value: share }, { label: 'Of everything', value: percent(cell.v / total) }],
+        amount: cell.v, rows: [{ label: 'Value', value: format(cell.v), color: seriesColor(s) }, { label: `Of ${row.name}`, value: share }, { label: 'Of everything', value: percent(cell.v / total) }],
         datum: one(cell),
       });
     });
@@ -240,7 +241,7 @@ function buildWaffle(props: WaffleProps, ctx: BuildContext): Scene {
       y: top + (Math.floor(middle / 10) + 0.5) * size,
       polygon: outline.map((v, k) => (k % 2 ? top : left) + v * size),
       title: r.name,
-      rows: [{ label: percent(r.v / total), value: format(r.v), color: seriesColor(i) }],
+      amount: r.v, rows: [{ label: percent(r.v / total), value: format(r.v), color: seriesColor(i) }],
       datum: r.datum,
     });
   });
@@ -334,7 +335,7 @@ function buildDiverging(props: DivergingBarProps, ctx: BuildContext): Scene {
       marks.push({ type: 'rect', x: x0 + 0.5, y: y - h / 2, w: Math.max(0.5, w - 1), h, ...look, value: size / (reach || 1), key: `${row.name}/${name}` });
       const text = write(cell.v, row);
       if (props.values && w > ctx.metrics.measure(text) + 8) labels.push({ x: x0 + w / 2, y, text, anchor: 'middle', baseline: 'middle', kind: 'value', inverted: true });
-      hits.push({ x: x0 + w / 2, y, box: [x0, y - h / 2, w, h], title: `${row.name}, ${name}`, rows: [{ label: share ? 'Share' : 'Value', value: text, color: look.fill }, ...(share ? [{ label: 'Value', value: format(cell.v) }] : [])], datum: one(cell) });
+      hits.push({ x: x0 + w / 2, y, box: [x0, y - h / 2, w, h], title: `${row.name}, ${name}`, amount: share ? undefined : cell.v, rows: [{ label: share ? 'Share' : 'Value', value: text, color: look.fill }, ...(share ? [{ label: 'Value', value: format(cell.v) }] : [])], datum: one(cell) });
     }
   });
   marks.push(axisLine([scale(0), plot.top, scale(0), plot.bottom]));

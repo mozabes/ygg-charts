@@ -67,7 +67,7 @@ function buildDonut(props: DonutProps, ctx: BuildContext): Scene {
     if (sweep * at > ctx.metrics.measure(text) + 8 && outer - inner > ctx.metrics.fontSize + 4) {
       labels.push({ x: cx + at * Math.cos(mid), y: cy + at * Math.sin(mid), text, anchor: 'middle', baseline: 'middle', kind: 'value', inverted: true });
     }
-    hits.push({ x: cx + at * Math.cos(mid), y: cy + at * Math.sin(mid), polygon: bandOutline(top, bottom), radius: 8, title: r.name, rows: [{ label: percent(r.v), value: format(r.v), color: seriesColor(i) }], datum: r.datum });
+    hits.push({ x: cx + at * Math.cos(mid), y: cy + at * Math.sin(mid), polygon: bandOutline(top, bottom), radius: 8, title: r.name, amount: r.v, rows: [{ label: percent(r.v), value: format(r.v), color: seriesColor(i) }], datum: r.datum });
     angle += sweep;
   });
   if (inner > 24) {
@@ -105,7 +105,7 @@ function buildRose(props: PartsProps, ctx: BuildContext): Scene {
     marks.push({ type: 'band', top, bottom, fill: seriesColor(0), opacity: 0.85, pattern: 'auto', stroke: 'ink', strokeWidth: 0.75, value: r.v / max, key: r.name });
     const mid = a0 + sweep / 2;
     labels.push(rimLabel(cx, cy, radius + 6, mid, r.name, ctx));
-    return { x: cx + (outer / 2) * Math.cos(mid), y: cy + (outer / 2) * Math.sin(mid), polygon: bandOutline(...(Object.values(arcBand(cx, cy, 0, radius, a0, a0 + sweep)) as [number[], number[]])), title: r.name, rows: [{ label: 'Value', value: format(r.v) }], datum: r.datum };
+    return { x: cx + (outer / 2) * Math.cos(mid), y: cy + (outer / 2) * Math.sin(mid), polygon: bandOutline(...(Object.values(arcBand(cx, cy, 0, radius, a0, a0 + sweep)) as [number[], number[]])), title: r.name, amount: r.v, rows: [{ label: 'Value', value: format(r.v) }], datum: r.datum };
   });
   return {
     marks,
@@ -147,7 +147,7 @@ function buildRings(props: RingsProps, ctx: BuildContext): Scene {
       polygon: bandOutline(...(Object.values(arcBand(cx, cy, inner, o, TOP, TOP + TAU - 0.001)) as [number[], number[]])),
       radius: thickness / 2,
       title: r.label,
-      rows: [{ label: `of ${format(max)}`, value: format(r.value), color: seriesColor(i) }],
+      amount: r.value, rows: [{ label: `of ${format(max)}`, value: format(r.value), color: seriesColor(i) }],
       datum: r,
     };
   });
@@ -267,7 +267,7 @@ function buildRadar(props: RadarProps, ctx: BuildContext): Scene {
     labels,
     hits: axes.map((name, i) => {
       const [x, y] = at(i, values[0].get(name) ?? 0);
-      return { x, y, title: name, rows: sets.map((set, s) => ({ label: set.name || 'Value', value: values[s].get(name) == null ? '—' : format(values[s].get(name)!), color: seriesColor(s) })) };
+      return { x, y, title: name, amount: sets.map((_, s) => values[s].get(name) ?? NaN), rows: sets.map((set, s) => ({ label: set.name || 'Value', value: values[s].get(name) == null ? '—' : format(values[s].get(name)!), color: seriesColor(s) })) };
     }),
     legend: seriesLegend(sets.map((s) => s.name), 'line'),
     table: { columns: ['Axis', ...sets.map((s) => s.name || 'Value')], rows: axes.map((a) => [a, ...values.map((m) => (m.get(a) == null ? '—' : format(m.get(a)!)))]) },

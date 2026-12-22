@@ -217,7 +217,7 @@ function buildBar(props: BarChartProps, ctx: BuildContext): Scene {
         box: rect,
         title: names[i],
         at: slot,
-        rows: [{ label: set.name || 'Value', value: share ? `${format(entry.v)} (${percent(v)})` : format(entry.v) + range, color: seriesColor(s) }, ...overlaid],
+        amount: entry.v, rows: [{ label: set.name || 'Value', value: share ? `${format(entry.v)} (${percent(v)})` : format(entry.v) + range, color: seriesColor(s) }, ...overlaid],
         datum: entry.data.length === 1 ? entry.data[0] : entry.data,
       });
       if (props.values && !stacked) {
@@ -324,7 +324,7 @@ function buildLollipop(props: LollipopProps, ctx: BuildContext): Scene {
     const [px, py] = props.horizontal ? [end, along] : [along, end];
     marks.push({ type: 'line', points: props.horizontal ? [zero, along, end, along] : [along, zero, along, end], width: 2, stroke: seriesColor(0), key: r.name });
     marks.push({ type: 'point', x: px, y: py, r: ctx.metrics.pointSize * 1.5, fill: seriesColor(0), key: r.name });
-    return { x: px, y: py, radius: ctx.metrics.pointSize * 1.5, title: r.name, rows: [{ label: 'Value', value: format(r.v) }], datum: r.datum };
+    return { x: px, y: py, radius: ctx.metrics.pointSize * 1.5, title: r.name, amount: r.v, rows: [{ label: 'Value', value: format(r.v) }], datum: r.datum };
   });
   const scene: Scene = {
     marks,
@@ -380,7 +380,7 @@ function buildWaterfall(props: WaterfallProps, ctx: BuildContext): Scene {
     }
     const text = r.total ? format(r.to) : signed(r.change);
     if (ctx.metrics.measure(text) <= frame.step) labels.push({ x: left + band / 2, y: top - 3, text, anchor: 'middle', baseline: 'bottom', kind: 'value' });
-    return { x: left + band / 2, y: top, box: [left, top, band, h], title: r.name, rows: [{ label: r.total ? 'Total' : 'Change', value: text, color }, ...(r.total ? [] : [{ label: 'Running', value: format(r.to) }])], datum: r.datum };
+    return { x: left + band / 2, y: top, box: [left, top, band, h], title: r.name, amount: r.total ? undefined : r.change, rows: [{ label: r.total ? 'Total' : 'Change', value: text, color }, ...(r.total ? [] : [{ label: 'Running', value: format(r.to) }])], datum: r.datum };
   });
   return {
     marks,
@@ -423,7 +423,7 @@ function buildHistogram(props: HistogramProps, ctx: BuildContext): Scene {
     const w = Math.max(1, x(b.x1) - x(b.x0) - 1);
     const top = frame.y(b.count);
     marks.push({ type: 'rect', x: left, y: top, w, h: frame.plot.bottom - top, fill: seriesColor(0), pattern: 'auto', from: 'bottom', key: String(b.x0) });
-    return { x: left + w / 2, y: top, box: [left, top, w, Math.max(4, frame.plot.bottom - top)], title: `${format(b.x0)} to ${format(b.x1)}`, rows: [{ label: 'Count', value: String(b.count) }], datum: b };
+    return { x: left + w / 2, y: top, box: [left, top, w, Math.max(4, frame.plot.bottom - top)], title: `${format(b.x0)} to ${format(b.x1)}`, amount: b.count, rows: [{ label: 'Count', value: String(b.count) }], datum: b };
   });
   return {
     marks: [...marks, ...axis.marks, ...notes.over],
@@ -487,7 +487,7 @@ function buildSparkline(props: SparklineProps, ctx: BuildContext): Scene {
     marks,
     labels: [],
     hits: values.flatMap((v, i) =>
-      v === null ? [] : [{ x: bar ? i * step + step / 2 : x(i), y: y(v), radius: 2.5, title: `${i + 1} of ${values.length}`, rows: [{ label: 'Value', value: format(v) }], datum: props.data[i] }],
+      v === null ? [] : [{ x: bar ? i * step + step / 2 : x(i), y: y(v), radius: 2.5, title: `${i + 1} of ${values.length}`, amount: v, rows: [{ label: 'Value', value: format(v) }], datum: props.data[i] }],
     ),
     table: { columns: ['#', 'Value'], rows: values.map((v, i) => [i + 1, v === null ? '—' : format(v)]) },
     summary: describe(props.label, values.length, 'point', `, between ${format(found[0])} and ${format(found[1])}`),

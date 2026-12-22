@@ -36,7 +36,7 @@ export function createCursor<P>(chart: ChartState<P>, show: Show, onReach: (rang
       followed = cursor;
       told = null;
       const index = cursor ? matching(cursor) : -1;
-      if (index < 0) return show(-1, false);
+      if (index < 0) return show(-1);
       // Grouped bars have a hit each; a follower has no pointer to choose one, so it shows them all.
       const { hits, panels } = chart.scene!;
       const first = hits[index];
@@ -45,7 +45,7 @@ export function createCursor<P>(chart: ChartState<P>, show: Show, onReach: (rang
       for (let i = index + 1; i < end && hits[i].at === first.at && hits[i].title === first.title; i++) {
         for (const row of hits[i].rows) if (!rows.some((r) => r.label === row.label && r.value === row.value)) rows.push(row);
       }
-      show(index, false, rows.length === first.rows.length ? undefined : { x: first.x, y: first.y, radius: first.radius, box: first.box, title: first.title, rows: rows.slice(0, 8) });
+      show(index, rows.length === first.rows.length ? undefined : { x: first.x, y: first.y, radius: first.radius, box: first.box, title: first.title, rows: rows.slice(0, 8) });
     },
     reach(kind, next) {
       if (chart.scene?.xs?.kind === kind) onReach(next);
@@ -65,14 +65,14 @@ export function createCursor<P>(chart: ChartState<P>, show: Show, onReach: (rang
   };
 
   /** Show a readout because the reader pointed here, not because a linked chart did. */
-  const point = (index: number, announce: boolean) => {
+  const point = (index: number) => {
     followed = null;
-    show(index, announce);
+    show(index);
     cast();
   };
   /** The pointer or the focus left. A readout that another chart put here is not ours to end. */
   const away = () => {
-    if (!followed) point(-1, false);
+    if (!followed) point(-1);
   };
 
   const relink = () => {

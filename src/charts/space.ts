@@ -208,7 +208,7 @@ function buildSurface(props: SurfaceProps, ctx: BuildContext): Scene {
           polygon: points,
           depth: -away,
           title: xs.known || zs.known ? `${names.x} ${xs.write(c)}, ${names.z} ${zs.write(r)}` : `Row ${r + 1}, column ${c + 1}`,
-          rows: [{ label: props.yLabel ?? 'Value', value: format(mean) }],
+          amount: mean, rows: [{ label: props.yLabel ?? 'Value', value: format(mean) }],
           datum: { row: r, column: c, value: mean },
         },
       });

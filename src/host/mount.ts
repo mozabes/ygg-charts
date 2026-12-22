@@ -3,7 +3,7 @@
  * React, Vue, Solid and Svelte wrappers only need to call `mountChart` and `update`.
  *
  * This file builds the scene and keeps the parts in step. Each part has its own: `painter` the canvas,
- * `around` the text and table, `readout` the tooltip, `cursor` pointing and links, `zoom`, and `input` the events.
+ * `around` the text and table, `readout` the tooltip, `speech` what a screen reader hears, `cursor` pointing and links, `zoom`, and `input` the events.
  */
 import { buildScene, chartHeight } from '../core/build';
 import type { ChartDef, CommonProps, View3d } from '../core/types';
@@ -15,6 +15,7 @@ import { createPainter } from './painter';
 import { createReadout } from './readout';
 import type { ChartState } from './state';
 import { readTheme } from './theme';
+import { createSpeech } from './speech';
 import { createZoom } from './zoom';
 
 export interface ChartHandle<P> {
@@ -61,11 +62,12 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
   const table = createTable(parts);
   const painter = createPainter(chart, parts, reducedMotion);
   const show = createReadout(chart, parts);
-  const zoom = createZoom(chart, parts, () => cursor);
+  const speech = createSpeech(chart, parts, Boolean(def.rotatable));
+  const zoom = createZoom(chart, speech, () => cursor);
   const cursor = createCursor(chart, show, (range) => {
     if (zoom.enabled) zoom.setRange(range, true, false);
   });
-  const { listenWheel } = listen(chart, parts, cursor, zoom, def.rotatable ? view : null);
+  const { listenWheel } = listen(chart, parts, cursor, zoom, speech, def.rotatable ? view : null);
 
   function render(animate = true) {
     if (destroyed) return;
@@ -88,13 +90,14 @@ export function mountChart<P extends CommonProps>(container: HTMLElement, def: C
     empty.hidden = !scene.empty;
     empty.textContent = props.emptyText ?? 'No data';
     summary.textContent = scene.summary;
+    speech.refresh(scene);
     renderLabels(parts, scene);
     renderLegend(parts, scene, theme, props.legend);
     table.render(scene, props.label, props.table);
     painter.show(theme.resolve(scene.marks), animate && (props.animate ?? true));
 
     cursor.relink();
-    if (!cursor.refollow()) show(chart.active < scene.hits.length ? chart.active : -1, false);
+    if (!cursor.refollow()) show(chart.active < scene.hits.length ? chart.active : -1);
     painter.draw();
   }
 

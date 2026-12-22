@@ -12,6 +12,13 @@ import { funnelDef, marimekkoDef, waffleDef, divergingDef } from './charts/parts
 import { bumpDef, intervalDef } from './charts/rank';
 import { mapDef } from './charts/map';
 import { layerDef } from './charts/layers';
+import { packDef } from './charts/pack';
+import { arcDef } from './charts/arcs';
+import { horizonDef } from './charts/horizon';
+import { upsetDef } from './charts/upset';
+import { splomDef } from './charts/splom';
+import { ternaryDef } from './charts/ternary';
+import { fieldDef } from './charts/field';
 
 export const charts = {
   LineChart: lineDef,
@@ -61,6 +68,13 @@ export const charts = {
   TreeDiagram: treeDef,
   MapChart: mapDef,
   LayerChart: layerDef,
+  CirclePacking: packDef,
+  ArcDiagram: arcDef,
+  HorizonChart: horizonDef,
+  UpSetPlot: upsetDef,
+  ScatterMatrix: splomDef,
+  TernaryPlot: ternaryDef,
+  VectorField: fieldDef,
 };
 
 export type ChartName = keyof typeof charts;
