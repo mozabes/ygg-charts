@@ -12,15 +12,16 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: corepack enable
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'yarn'
       - run: yarn install --immutable
       # The library only: the site's types need the sibling ygg-ui checkout.
       - run: yarn tsc --noEmit
+      - run: yarn lint
       - run: yarn playwright install --with-deps chromium
       # No real GPU on this runner. WebGPU stories usually skip with a warning; Chromium may
       # offer a software adapter that it then loses.

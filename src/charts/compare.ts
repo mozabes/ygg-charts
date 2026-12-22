@@ -1,6 +1,6 @@
 /** Dumbbell, slope and bullet. */
 import { axisLine, emptyScene, gridLine, plotArea, ticksX, titleLabels, titleRoom } from '../core/frame';
-import { accessor, axisFormat, extent, formatNumber, linear, niceDomain, num, ticks, type Accessor, maxOf } from '../core/math';
+import { accessor, extent, formatNumber, linear, niceDomain, num, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, seriesColor } from './shared';

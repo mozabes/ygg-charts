@@ -1,6 +1,6 @@
 /** Bar, lollipop, waterfall, histogram and sparkline. */
 import { axisLine, emptyScene, gridLine, numberAxisX, plotArea, spacedNames, ticksX, titleLabels, titleRoom, valueDomain, valueFrame, type AxisTitles, type Plot } from '../core/frame';
-import { accessor, axisFormat, bins, extent, formatNumber, linear, num, sum, ticks, unique, type Accessor, maxOf } from '../core/math';
+import { accessor, bins, extent, formatNumber, linear, num, sum, unique, type Accessor, maxOf } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, LegendItem, Readout, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { annotate, annotatedValues, type AnnotationProps } from './annotate';

@@ -113,9 +113,19 @@ export function ticksX(x: Linear, ctx: BuildContext, format?: (v: number) => str
     const closest = Math.min(Infinity, ...values.slice(1).map((v, i) => Math.abs(x(v) - x(values[i]))));
     // The caller's format may round two ticks to the same text.
     const distinct = new Set(values.map(write)).size === values.length;
-    if (widest <= closest && distinct) return { values, write };
+    // A label at the edge is moved inside the chart (`keepInside`), towards its neighbour.
+    const place = (v: number) => {
+      const half = ctx.metrics.measure(write(v)) / 2;
+      return { from: Math.min(x(v) - half, ctx.width - 2 * half), to: Math.max(x(v) + half, 2 * half) };
+    };
+    const clear = (v: number, next: number) => place(v).to + 4 <= place(next).from;
+    if (widest <= closest && distinct && values.every((v, i) => !i || clear(values[i - 1], v))) return { values, write };
     // Round steps only come so far apart; past that, leave some out.
-    if (count <= 1) return { values: values.filter((v, i) => i % Math.max(1, Math.ceil(widest / closest)) === 0 && (!i || write(v) !== write(values[0]))), write };
+    if (count <= 1) {
+      const kept: number[] = [];
+      for (const v of values) if (!kept.length || (write(v) !== write(kept[0]) && clear(kept[kept.length - 1], v))) kept.push(v);
+      return { values: kept, write };
+    }
   }
 }
 

@@ -15,7 +15,8 @@ src/marks/    the five mark types (rect, point, line, polygon, band) and their g
 src/charts/   pure builders: ChartDef.build(props, ctx) -> Scene. No DOM
 src/canvas/   Canvas 2D surface
 src/gpu/      WebGPU surface and WGSL
-src/host/     mountChart: sizing, theme, labels, legend, table, keyboard, pointer, tweening
+src/host/     mount.ts puts these together: painter (surface, tweening), around (labels, legend, table),
+              readout, cursor, zoom, input (pointer, keyboard), locate (what is under the pointer)
 src/react/    createChart(def) and one export per chart; same shape in vue/, solid/, svelte/
 src/registry.ts  every chart by name
 src/spec.ts      charts as JSON: checkSpec, renderSpec, mountSpec

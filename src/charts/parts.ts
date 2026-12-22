@@ -1,6 +1,6 @@
 /** Funnel, Marimekko, waffle and diverging bars: parts of a whole, told four ways. */
 import { axisLine, emptyScene, gridLine, plotArea, ticksX, titleLabels, titleRoom } from '../core/frame';
-import { accessor, axisFormat, formatNumber, linear, maxOf, num, sum, ticks, type Accessor } from '../core/math';
+import { accessor, formatNumber, linear, maxOf, num, sum, type Accessor } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Color, Mark } from '../marks/types';
 import { describe, mergedWarning, percent, seriesColor, seriesLegend, type AxisLabelProps } from './shared';

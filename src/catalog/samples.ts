@@ -24,9 +24,6 @@ const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const crops = ['Barley', 'Oats', 'Rye'];
 
 const daily = range(90).map((i) => ({ date: day(i), minutes: i > 40 && i < 47 ? null : round(38 + 14 * Math.sin(i / 9) + normal(0, 5)) }));
-const rain = ['Harbour', 'Uplands'].flatMap((station, s) =>
-  range(48).map((i) => ({ date: day(i), station, mm: round(Math.max(1, 22 + 12 * Math.sin(i / 7 + s * 2.4) + normal(0, 3) - s * 5), 1) })),
-);
 const harvest = months.slice(0, 8).flatMap((month, i) => crops.map((crop, c) => ({ month, crop, tons: round(Math.max(3, 30 + 18 * Math.sin(i / 2 + c * 1.7) + normal(0, 4) - c * 6)) })));
 const measurements = ['North', 'East', 'South', 'West'].flatMap((group, g) => range(70).map(() => ({ group, value: round(normal(50 + g * 7 + (g === 2 ? 6 : 0), 8 + g * 1.5), 1) })));
 const cloud = ['Granite', 'Basalt', 'Chalk'].flatMap((series, s) =>

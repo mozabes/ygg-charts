@@ -1,7 +1,7 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createComponent, createSignal } from 'solid-js';
-import { render as solidRender } from 'solid-js/web';
+import { render as solidRender } from '@solidjs/web';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, ref } from 'vue';

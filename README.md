@@ -3,6 +3,10 @@
 Charts drawn with WebGPU, with a Canvas 2D fallback. 47 chart types, no dependencies, and wrappers
 for React, Vue, Solid and Svelte. Themed with CSS variables and, if you want, your own WGSL.
 
+**Site:** https://ygg-charts.mikeobrien.io/ · **Storybook:** https://ygg-charts.mikeobrien.io/storybook/
+
+![A rose chart, a scatter chart, a streamgraph and a surface plot in the paper theme](.github/charts.png)
+
 ```tsx
 import { LineChart } from '@mozabes/ygg-charts/react'; // or /vue, /solid
 import '@mozabes/ygg-charts/styles';
@@ -15,7 +19,7 @@ import '@mozabes/ygg-charts/styles';
 | `@mozabes/ygg-charts` | chart definitions, `mountChart`, `mountSpec`, `checkSpec`, shaders | nothing |
 | `…/react` | components | React 19+ |
 | `…/vue` | components | Vue 3.4+ |
-| `…/solid` | components | Solid 1.8+ |
+| `…/solid` | components | Solid 2 (`solid-js` and `@solidjs/web`) |
 | `…/svelte` | actions: `<div use:barChart={props}>` | nothing imported from Svelte |
 
 Without a framework:
@@ -42,14 +46,15 @@ Pass new arrays when data changes; editing an array in place is not noticed. Not
 
 | Family | Charts |
 |---|---|
-| Trends | LineChart, AreaChart, Streamgraph, Sparkline, LayerChart |
-| Comparison | BarChart, LollipopChart, DumbbellChart, SlopeChart, Waterfall |
-| Distribution | Histogram, DensityPlot, BoxPlot, ViolinPlot, Beeswarm |
+| Trends | LineChart, AreaChart, Streamgraph, LayerChart, Sparkline |
+| Comparison | BarChart, LollipopChart, DumbbellChart, SlopeChart, BumpChart, DivergingBar, Waterfall |
+| Distribution | Histogram, DensityPlot, BoxPlot, ViolinPlot, Beeswarm, RidgelinePlot, CumulativePlot, IntervalPlot |
 | Relationship | ScatterChart, Hexbin, ContourPlot, ParallelCoordinates, MatrixHeatmap, RadarChart |
 | Time | CalendarHeatmap, Timeline, Candlestick |
-| Parts | DonutChart, Treemap, Sunburst, RoseChart |
-| Progress | Gauge, ProgressRings, BulletChart |
-| Flow | Sankey, ChordDiagram, ForceGraph |
+| Parts | DonutChart, Treemap, Sunburst, IcicleChart, MarimekkoChart, WaffleChart, RoseChart |
+| Progress | Gauge, ProgressRings, BulletChart, FunnelChart |
+| Flow | Sankey, ChordDiagram, ForceGraph, TreeDiagram |
+| Place | MapChart |
 | 3D | SurfacePlot, PointCloud |
 
 [CHARTS.md](CHARTS.md) has a one-line example of each. `ygg-charts docs <Name>`, the docs site and Storybook have the props.
@@ -109,6 +114,7 @@ yarn            # install
 yarn storybook  # :6007
 yarn test       # unit tests, plus every story in Chromium
 yarn typecheck
+yarn lint
 yarn build      # the library, into dist/
 yarn site       # docs site, :5193
 ```

@@ -1,6 +1,6 @@
 import { Alert, Code, Container, Hero, Link, List, Section, Stack, Text, Textarea } from '@mozabes/ygg-ui';
-import { useEffect, useRef, useState } from 'react';
-import { checkSpec, mountSpec, type ChartSpec, type SpecReport } from '../../../src/spec';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { checkSpec, mountSpec, type ChartSpec } from '../../../src/spec';
 
 const block = (language: string, code: string) => <Code block language={language} copyable wrap>{code}</Code>;
 
@@ -13,24 +13,20 @@ const START = JSON.stringify(
 /** Write a chart as JSON, see what the check says and what it draws. */
 function Playground() {
   const [text, setText] = useState(START);
-  const [report, setReport] = useState<SpecReport | null>(null);
-  const [problem, setProblem] = useState('');
+  const { spec, problem } = useMemo((): { spec?: ChartSpec; problem?: string } => {
+    try {
+      return { spec: JSON.parse(text) };
+    } catch (error) {
+      return { problem: (error as Error).message };
+    }
+  }, [text]);
+  const report = useMemo(() => spec && checkSpec(spec), [spec]);
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let spec: ChartSpec;
-    try {
-      spec = JSON.parse(text);
-    } catch (error) {
-      setProblem((error as Error).message);
-      return;
-    }
-    const next = checkSpec(spec);
-    setProblem('');
-    setReport(next);
-    if (next.errors.length) return;
+    if (!spec || !report?.ok) return;
     const handle = mountSpec(stage.current!, spec);
     return () => handle.destroy();
-  }, [text]);
+  }, [spec, report]);
 
   const lines = report ? [...report.errors.map((e) => `error: ${e}`), ...report.warnings.map((w) => `warning: ${w}`), `summary: ${report.summary}`, report.ok ? 'ok' : 'not ok'] : [];
   return (

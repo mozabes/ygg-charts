@@ -36,6 +36,22 @@ export const KeyboardAndSelect: Story = {
   },
 };
 
+/** The browser dropped the canvas's contents and gave it back empty: the chart draws itself again. */
+export const RestoredCanvas: Story = {
+  render: () => <BarChart label="Trees" data={bars} renderer="canvas" animate={false} />,
+  play: async ({ canvasElement }) => {
+    const root = await drawn(canvasElement);
+    const canvas = root.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const inked = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v > 0);
+    expect(inked()).toBe(true);
+    ctx.reset();
+    expect(inked()).toBe(false);
+    canvas.dispatchEvent(new Event('contextrestored'));
+    expect(inked()).toBe(true);
+  },
+};
+
 export const PointerReadout: Story = {
   render: () => <BarChart label="Trees" data={bars} animate={false} />,
   play: async ({ canvasElement }) => {

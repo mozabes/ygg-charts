@@ -1,5 +1,6 @@
 /** Reads the chart prop types with the TypeScript compiler. Imports none of the library, so it can run before it. */
-import ts from 'typescript';
+import { isMethodSignatureDeclaration, isPropertySignatureDeclaration } from 'typescript/ast';
+import { API, isTypeReference, ModuleKind, ModuleResolutionKind, ScriptTarget, SymbolFlags, type Type } from 'typescript/sync';
 import type { PropType } from '../src/fields';
 
 export interface Prop { name: string; type: string; optional: boolean; doc: string }
@@ -40,16 +41,18 @@ const COMMON: Record<string, string> = {
   onShaderError: 'A shader or effect failed to compile; the chart draws without it.',
 };
 
-const program = ts.createProgram(['src/index.ts'], { strict: true, target: ts.ScriptTarget.ES2022, moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext, types: ['@webgpu/types'] });
-const checker = program.getTypeChecker();
+// The compiler runs as a process of its own. It is closed at the end of this module, once everything is read.
+const api = new API();
+const program = api.createProgram(['src/index.ts'], { strict: true, target: ScriptTarget.ES2022, moduleResolution: ModuleResolutionKind.Bundler, module: ModuleKind.ESNext, types: ['@webgpu/types'] });
+const { checker } = program.getProject();
 const entry = checker.getSymbolAtLocation(program.getSourceFile('src/index.ts')!)!;
-const exported = new Map(checker.getExportsOfModule(entry).map((s) => [s.name, s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s]));
+const exported = new Map(checker.getExportsOfModule(entry).map((s) => [s.name, s.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s]));
 
-function propsOf(type: ts.Type): Prop[] {
+function propsOf(type: Type): Prop[] {
   return checker.getPropertiesOfType(type).map((p) => {
-    const declaration = p.valueDeclaration ?? p.declarations![0];
-    const node = (declaration as ts.PropertySignature).type;
-    const text = ts.isMethodSignature(declaration)
+    const declaration = (p.valueDeclaration ?? p.declarations[0]).resolve()!;
+    const node = isPropertySignatureDeclaration(declaration) || isMethodSignatureDeclaration(declaration) ? declaration.type : undefined;
+    const text = isMethodSignatureDeclaration(declaration)
       ? `(${declaration.parameters.map((a) => a.getText()).join(', ')}) => ${node?.getText() ?? 'void'}`
       : node
         ? node.getText()
@@ -57,8 +60,8 @@ function propsOf(type: ts.Type): Prop[] {
     return {
       name: p.name,
       type: text.replace(/\s+/g, ' '),
-      optional: Boolean(p.flags & ts.SymbolFlags.Optional),
-      doc: ts.displayPartsToString(p.getDocumentationComment(checker)).replace(/\s+/g, ' ') || (COMMON[p.name] ?? ''),
+      optional: Boolean(p.flags & SymbolFlags.Optional),
+      doc: p.getDocumentationComment(checker).replace(/\s+/g, ' ') || (COMMON[p.name] ?? ''),
     };
   });
 }
@@ -70,12 +73,14 @@ const shared = new Set(common.map((p) => p.name));
 /** Each chart's own props, by chart name. */
 export const own: Record<string, Prop[]> = {};
 const charts = exported.get('charts')!;
-for (const chart of checker.getPropertiesOfType(checker.getTypeOfSymbolAtLocation(charts, charts.valueDeclaration!))) {
+const chartsAt = charts.valueDeclaration!.resolve()!;
+for (const chart of checker.getPropertiesOfType(checker.getTypeOfSymbolAtLocation(charts, chartsAt))) {
   // Every entry is a ChartDef<Props>; its type argument is the chart's props.
-  const type = checker.getTypeOfSymbolAtLocation(chart, charts.valueDeclaration!) as ts.TypeReference;
-  const [props] = type.aliasTypeArguments ?? checker.getTypeArguments(type);
+  const type = checker.getTypeOfSymbolAtLocation(chart, chartsAt);
+  const [props] = isTypeReference(type) ? checker.getTypeArguments(type) : type.getAliasTypeArguments();
   own[chart.name] = propsOf(props).filter((p) => !shared.has(p.name));
 }
+api.close();
 
 const NAMED: Record<string, PropType> = {
   string: 'string',

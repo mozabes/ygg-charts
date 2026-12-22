@@ -1,4 +1,4 @@
-import { axisFormat, dateString, dateTicks, extent, formatCompact, formatDate, formatNumber, formatTime, hasOffset, linear, logScale, logTicks, looksLikeTime, num, parseTime, ticks, timeString, unique, maxOf, minOf, type Accessor } from '../core/math';
+import { dateString, dateTicks, extent, formatDate, formatNumber, formatTime, hasOffset, linear, logScale, looksLikeTime, num, parseTime, timeString, unique, maxOf, minOf, type Accessor } from '../core/math';
 import { axisLine, spacedNames, ticksX, type Plot } from '../core/frame';
 import type { BuildContext, Label, LegendItem, Scene, XAxis } from '../core/types';
 import { clipHits, clipLabels, clipMarks } from '../marks/clip';

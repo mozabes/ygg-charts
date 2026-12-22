@@ -24,7 +24,7 @@ export default defineConfig({
       formats: ['es'],
       fileName: (_format, name) => `${name}.js`,
     },
-    rollupOptions: { external: [/^react(\/|$|-dom)/, /^vue(\/|$)/, /^solid-js(\/|$)/] },
+    rollupOptions: { external: [/^react(\/|$|-dom)/, /^vue(\/|$)/, /^solid-js(\/|$)/, /^@solidjs\/web(\/|$)/] },
     sourcemap: true,
   },
   test: {
@@ -33,7 +33,7 @@ export default defineConfig({
       {
         extends: true,
         plugins: [svelte()],
-        optimizeDeps: { include: ['vue', 'solid-js', 'solid-js/web', 'react-dom/client'] },
+        optimizeDeps: { include: ['vue', 'solid-js', '@solidjs/web', 'react-dom/client'] },
         test: {
           name: 'wrappers',
           include: ['test/wrappers/*.test.ts'],

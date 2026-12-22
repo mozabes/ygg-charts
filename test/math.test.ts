@@ -95,7 +95,10 @@ describe('chart behaviour', () => {
 
   it('keeps negative values inside the plot', () => {
     const scene = lineDef.build({ label: 't', data: [{ x: 1, y: -40 }, { x: 2, y: -5 }, { x: 3, y: 12 }] } as never, ctx);
-    for (const hit of scene.hits) expect(hit.y).toBeGreaterThanOrEqual(0), expect(hit.y).toBeLessThanOrEqual(200);
+    for (const hit of scene.hits) {
+      expect(hit.y).toBeGreaterThanOrEqual(0);
+      expect(hit.y).toBeLessThanOrEqual(200);
+    }
   });
 
   it('draws negative bars downward from zero', () => {

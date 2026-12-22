@@ -61,9 +61,16 @@ export function createCanvasSurface(canvas: HTMLCanvasElement, surfaceColor: () 
     }
   };
 
-  return {
+  // The browser can drop a canvas's contents (its GPU process restarted, memory ran out) and hand back a
+  // blank one. Nothing else redraws a still chart, so draw the last frame again.
+  let last: Parameters<Surface['draw']> | null = null;
+  const restored = () => last && surface.draw(...last);
+  canvas.addEventListener('contextrestored', restored);
+
+  const surface: Surface = {
     kind: 'canvas',
-    draw(marks, width, height, dpr) {
+    draw(marks, width, height, dpr, time) {
+      last = [marks, width, height, dpr, time];
       const w = Math.max(1, Math.round(width * dpr));
       const h = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -137,7 +144,10 @@ export function createCanvasSurface(canvas: HTMLCanvasElement, surfaceColor: () 
       }
     },
     destroy() {
+      last = null;
+      canvas.removeEventListener('contextrestored', restored);
       canvas.width = canvas.height = 0;
     },
   };
+  return surface;
 }

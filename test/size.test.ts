@@ -13,7 +13,7 @@ async function bundle(code: string): Promise<string> {
     root: src,
     logLevel: 'silent',
     plugins: [{ name: 'app', resolveId: (i) => (i === id ? id : null), load: (i) => (i === id ? code : null) }],
-    build: { write: false, minify: false, rollupOptions: { input: id, external: [/^react(\/|$)/, /^vue/, /^solid-js/] } },
+    build: { write: false, minify: false, rollupOptions: { input: id, external: [/^react(\/|$)/, /^vue/, /^solid-js/, /^@solidjs\/web/] } },
   });
   return (Array.isArray(out) ? out[0] : (out as any)).output.map((o: any) => o.code ?? '').join('\n');
 }

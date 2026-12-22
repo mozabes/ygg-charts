@@ -1,6 +1,6 @@
 /** Bump chart and intervals: where each item stands, and how sure we are. */
 import { axisLine, emptyScene, gridLine, plotArea, ticksX, titleLabels, titleRoom } from '../core/frame';
-import { accessor, axisFormat, extent, formatCompact, formatNumber, linear, logScale, logTicks, maxOf, niceDomain, niceLogDomain, num, ticks, type Accessor } from '../core/math';
+import { accessor, extent, formatNumber, linear, logScale, maxOf, niceDomain, niceLogDomain, num, type Accessor } from '../core/math';
 import type { BuildContext, ChartDef, CommonProps, Hit, Label, Scene } from '../core/types';
 import type { Mark } from '../marks/types';
 import { describe, groups, mergedWarning, seriesColor, xValues, type AxisLabelProps } from './shared';

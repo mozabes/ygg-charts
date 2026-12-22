@@ -11,9 +11,9 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "baseUrl": ".",
     "paths": {
       "@mozabes/ygg-ui": ["../../ygg-ui/dist/ygg.d.ts"],
+      "@mozabes/ygg-ui/styles": ["../../ygg-ui/styles.d.ts"],
       "react": ["../node_modules/@types/react"],
       "react/jsx-runtime": ["../node_modules/@types/react/jsx-runtime"]
     }
